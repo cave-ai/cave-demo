@@ -1,7 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "codex-demo",
-  "account_id": "8abcf4587973debad0b21bc8fdb65944",
+  "name": "cave-demo",
   "compatibility_date": "2026-06-17",
   "assets": {
     "directory": "./dist",
