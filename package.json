@@ -10,6 +10,7 @@
     "dev": "open-slide dev",
     "build": "open-slide build",
     "deploy": "npm run build && wrangler deploy",
+    "deploy:production": "npm run build && wrangler deploy --name cave-public-demo",
     "preview": "open-slide preview"
   },
   "dependencies": {
