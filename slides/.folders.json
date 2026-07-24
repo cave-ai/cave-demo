@@ -2,7 +2,7 @@
   "folders": [
     {
       "id": "f-ef13a1f8",
-      "name": "codex-demo",
+      "name": "Cave demos",
       "icon": {
         "type": "color",
         "value": "#c0392b"
@@ -10,6 +10,7 @@
     }
   ],
   "assignments": {
-    "agentic-codebase-todo": "f-ef13a1f8"
+    "agentic-codebase-todo": "f-ef13a1f8",
+    "collaboration-up-the-stack": "f-ef13a1f8"
   }
 }
