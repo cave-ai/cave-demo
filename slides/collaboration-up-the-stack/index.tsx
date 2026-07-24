@@ -659,7 +659,7 @@ const TeamIntro: Page = () => (
       />
       <TeamMember
         name="Kevin"
-        note="T-spinner, $1mil gold in Runescape."
+        note="T-spinner, 1mil gold in Runescape."
       />
     </div>
   </div>
