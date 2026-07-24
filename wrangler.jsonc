@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cave-demo",
+  "name": "cave-public-demo",
   "compatibility_date": "2026-06-17",
   "assets": {
     "directory": "./dist",
