@@ -1,36 +1,36 @@
 {
-  "duration": 62.01,
-  "endCardStart": 59.41,
+  "duration": 58.97,
+  "endCardStart": 56.37,
   "scenes": [
     {
       "id": "01-chat",
       "title": "Chat: the team splits up the work",
       "start": 0,
-      "end": 8.22
+      "end": 8.75
     },
     {
       "id": "02-claude-code",
       "title": "Claude Code drafts the rollout change",
-      "start": 8.22,
-      "end": 19.35
+      "start": 8.75,
+      "end": 19.95
     },
     {
       "id": "03-agents-report-back",
       "title": "Gemini and Codex report back",
-      "start": 19.35,
-      "end": 23.73
+      "start": 19.95,
+      "end": 24.25
     },
     {
       "id": "04-review-in-docs",
       "title": "Quick review in Docs: Claude and Codex applied",
-      "start": 23.73,
-      "end": 34.56
+      "start": 24.25,
+      "end": 35.19
     },
     {
-      "id": "05-gemini-in-chat",
-      "title": "Gemini's draft in chat: question, revision, apply",
-      "start": 34.56,
-      "end": 62.01
+      "id": "05-gemini-comment-to-chat",
+      "title": "Gemini's draft: a question on its comment, then in chat: revision and apply",
+      "start": 35.19,
+      "end": 58.97
     }
   ]
 }

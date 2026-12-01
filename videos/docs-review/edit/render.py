@@ -1,5 +1,6 @@
 """Renders the silent master: the three raw takes on a macOS-style desktop (menu bar,
-windows with traffic lights), with the zooms and pacing from timeline.py, then the end card.
+windows with traffic lights), with the pacing and a smoothed camera from timeline.py,
+then the end card.
 
 Usage: python3 render.py [output.mp4]   (default: ../master/docs-review-silent.mp4)"""
 import subprocess, sys
@@ -102,14 +103,16 @@ md.rectangle((0, CH - R, R, CH), fill=0); md.rectangle((CW - R, CH - R, CW, CH),
 md.pieslice((0, CH - 2 * R, 2 * R, CH), 90, 180, fill=255); md.pieslice((CW - 2 * R, CH - 2 * R, CW, CH), 0, 90, fill=255)
 MASK = mask
 
-# ---- camera: app-space keys (css px of the 1440x810 app) become desktop keys
+# ---- camera: app-space keys (css px of the 1440x810 app) become desktop framing.
+# The mapping is continuous: at zoom 1 the whole desktop shows, and as the zoom
+# grows the frame eases from the desktop's centre onto the point of interest,
+# so a zoom never starts with a jump.
 def to_desk(z, x, y):
-    if z <= 1.0001:
-        return 1.0, DW / 2, DH / 2
-    return z * 1.12, CX + x * 2, CY + y * 2
+    k = ease(min(1.0, max(0.0, (z - 1.0) / 0.35)))
+    dz = 1.0 + (z - 1.0) * 1.55
+    return dz, DW / 2 + (CX + x * 2 - DW / 2) * k, DH / 2 + (CY + y * 2 - DH / 2) * k
 
-for c in CLIPS:
-    c["dkeys"] = [(t, *to_desk(z, x, y)) for t, z, x, y in c["okeys"]]
+SMOOTH_SECONDS = 0.42   # how long the camera takes to settle; larger is calmer
 
 def camera(keys, t):
     if t <= keys[0][0]:
@@ -170,14 +173,31 @@ card.paste(cl, (0, 0), cl)
 XFADE = 0.45
 enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                         "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
+# The whole camera path, frame by frame, then smoothed in time (zoom on a log
+# scale) so moves start and stop gently, including across the cuts between takes.
+NF = int(TOTAL * FPS)
+path = []
+for n in range(NF):
+    tc = min(n / FPS, END - 1e-3)
+    i = max(k for k, c in enumerate(CLIPS) if c["warp"].t0 <= tc)
+    path.append(to_desk(*camera(CLIPS[i]["okeys"], tc)))
+path = np.array(path, dtype=np.float64)
+path[:, 0] = np.log(path[:, 0])
+sigma = SMOOTH_SECONDS * FPS
+kx = np.arange(-int(3 * sigma), int(3 * sigma) + 1)
+kernel = np.exp(-(kx ** 2) / (2 * sigma ** 2)); kernel /= kernel.sum()
+pad = len(kx) // 2
+smooth = np.stack([np.convolve(np.pad(path[:, j], pad, mode="edge"), kernel, mode="valid") for j in range(3)], axis=1)
+smooth[:, 0] = np.exp(smooth[:, 0])
+
 readers = [Reader(c) for c in CLIPS]
 prev_last = None
-for n in range(int(TOTAL * FPS)):
+for n in range(NF):
     t = n / FPS
     tc = min(t, END - 1e-3)
     i = max(k for k, c in enumerate(CLIPS) if c["warp"].t0 <= tc)
     clip = CLIPS[i]
-    z, x, y = camera(clip["dkeys"], tc)
+    z, x, y = smooth[n]
     frame = shoot(compose_desktop(i, readers[i].frame(clip["warp"].raw(tc))), z, x, y)
     since = tc - clip["warp"].t0
     if i > 0 and since < XFADE and prev_last is not None:

@@ -46,8 +46,8 @@ ab record start "$D/../edit/takes/b.mp4" --fps 30 | tail -1; T0=$(now); mk start
 sleep 1.2
 for ((i=0; i<${#PROMPT}; i++)); do tmux send-keys -t cc -l "${PROMPT:$i:1}"; sleep 0.018; done
 mk typed; sleep 0.5; tmux send-keys -t cc Enter; mk sent
-( for i in $(seq 150); do sleep 1; [ "$(api GET "/v1/docs/$DOC/drafts" "$KEVIN_KEY" | grep -o '"name":"Claude Code"' | wc -l)" != 0 ] && break; done; sleep 1; python3 mcp-call.py "$API" "$GEMINI_KEY" gemini-cli cave_propose_doc_draft "$(args "$DOC" content/gemini.md 'Success metrics for a staged rollout' 'Measured per rollout week, so week 1 counts only the first 10%.')" >/dev/null
-  sleep 2; python3 mcp-call.py "$API" "$CODEX_KEY" codex-mcp-client cave_propose_doc_draft "$(args "$DOC" content/codex.md 'Add a rollback plan' 'What we do if the first 10% goes wrong.')" >/dev/null ) &
+( for i in $(seq 150); do sleep 1; [ "$(api GET "/v1/docs/$DOC/drafts" "$KEVIN_KEY" | grep -o '"name":"Claude Code"' | wc -l)" != 0 ] && break; done; sleep 1; python3 mcp-call.py "$API" "$GEMINI_KEY" gemini-cli cave_propose_doc_draft "$(args "$DOC" content/gemini.md 'Success metrics for a staged rollout' 'Measured per rollout week, so week 1 counts only the first 10%.')" >> /tmp/cave-logs/bg-drafts.log 2>&1
+  sleep 2; python3 mcp-call.py "$API" "$CODEX_KEY" codex-mcp-client cave_propose_doc_draft "$(args "$DOC" content/codex.md 'Add a rollback plan' 'What we do if the first 10% goes wrong.')" >> /tmp/cave-logs/bg-drafts.log 2>&1; echo "bg done DOC=$DOC" >> /tmp/cave-logs/bg-drafts.log ) &
 for i in $(seq 120); do sleep 1; [ "$(api GET "/v1/docs/$DOC/drafts" "$KEVIN_KEY" | grep -o '"name":"Claude Code"' | wc -l)" != 0 ] && break; done; mk draft
 for i in $(seq 90); do sleep 1; tmux capture-pane -t cc -p | grep -Eq "^✻ .* for [0-9]+" && break; done; mk done
 sleep 2.5; mk end
@@ -86,32 +86,22 @@ read -r X Y < <(pos "document.querySelector('nav[aria-label=\"Workspace navigati
 glide "$X" "$Y" 700; q wait 120; click; mk docs; q wait 2600
 open_card "Claude Code"; apply "Claude Code"
 open_card Codex; apply Codex
-# back to chat: the doc's comments, then Gemini's draft thread
-read -r X Y < <(pos "document.querySelector('nav[aria-label=\"Workspace navigation\"] a[href*=\"/chat\"]')")
-glide "$X" "$Y" 700; q wait 120; click; mk chatnav; q wait 2200
-read -r X Y < <(pos "[...document.querySelectorAll('nav[aria-label=Channels] button')].find(b=>/Launch plan: Docs review$/.test(b.textContent.trim()))")
-glide "$X" "$Y" 700; q wait 120; click; mk docchat "$X $Y"; q wait 2300
-read -r X Y < <(pos "[...document.querySelectorAll('button')].find(b=>/^Open thread, \\d+ repl/.test(b.getAttribute('aria-label')||b.textContent))")
-glide "$X" "$Y" 600; q wait 120; click; mk thread "$X $Y"; q wait 1600
-GE=$(api GET "/v1/docs/$DOC/drafts" "$KEVIN_KEY" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{const d=JSON.parse(s).drafts.find(x=>x.author.name==="Gemini");process.stdout.write(d.id)})')
-M="document.querySelector('[data-message-id=\"msg_$GE\"],[id=\"msg_$GE\"]')"
-ab eval "$M.scrollIntoView({block:'center',behavior:'smooth'})" >/dev/null; q wait 900
-read -r X Y < <(ab eval "(()=>{const r=$M.getBoundingClientRect();return Math.round(r.x+r.width*0.6)+' '+Math.round(r.y+30)})()" | tr -d '"')
-HX=$X; HY=$Y
-for try in 1 2 3; do
-  glide "$HX" "$HY" 500; q wait 450
-  read -r X Y < <(pos "[...document.querySelectorAll('button[aria-label=\"Open thread\"]')].filter(b=>b.getBoundingClientRect().width>0)[0]")
-  [ "$X" != "none" ] && break
-  glide 210 700 300
-done
-glide "$X" "$Y" 350; q wait 150; click; mk gthread "$X $Y"; q wait 2600
-read -r X Y < <(pos "document.querySelector('[contenteditable=true]')")
-glide "$X" "$Y" 600; click; mk ask; q wait 200
+# Gemini's draft: ask in its comment, then carry the conversation into chat
+open_card Gemini
+GCARD="$(card Gemini)"
+read -r X Y < <(pos "$GCARD.querySelector('[contenteditable=true]')")
+glide "$X" "$Y" 600; click; mk ask "$X $Y"; q wait 200
 for w in "40% " "feels " "high " "for " "week " "1, " "it's " "a " "small " "group. " "Can " "we " "lower " "it?"; do q keyboard type "$w"; done
 q wait 250
-read -r X Y < <(pos "document.querySelector('button[aria-label=\"Send message\"]')")
-glide "$X" "$Y" 400; q wait 120; click; mk asked; q wait 1400
+read -r X Y < <(pos "[...$GCARD.querySelectorAll('button')].find(b=>b.textContent.trim()==='Reply')")
+glide "$X" "$Y" 400; q wait 120; click; mk asked "$X $Y"; q wait 1300
+read -r X Y < <(pos "$GCARD.querySelector('button[aria-label=\"Open in chat\"]')")
+glide "$X" "$Y" 600; q wait 200; click; mk inchat "$X $Y"; q wait 700
+# the reactions bar can cover the button as the cursor arrives: make sure the click landed
+if ! ab get url | grep -q "/chat/"; then ab eval "$GCARD.querySelector('button[aria-label=\"Open in chat\"]').click()" >/dev/null; fi
+q wait 1900
 glide 720 600 500
+GE=$(api GET "/v1/docs/$DOC/drafts" "$KEVIN_KEY" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{const d=JSON.parse(s).drafts.find(x=>x.author.name==="Gemini");process.stdout.write(d.id)})')
 api GET "/v1/docs/$DOC/content" "$KEVIN_KEY" | python3 gemini-revise.py > gemini2.md
 python3 mcp-call.py "$API" "$GEMINI_KEY" gemini-cli cave_propose_doc_draft "$(node -e 'const fs=require("fs");process.stdout.write(JSON.stringify({docId:process.argv[1],draftId:process.argv[2],content:fs.readFileSync("gemini2.md","utf8"),title:"Success metrics per week",note:"Week 1 lowered to 30%, read as a signal since the first group is small."}))' "$DOC" "$GE")" >/dev/null; mk revised
 q wait 900

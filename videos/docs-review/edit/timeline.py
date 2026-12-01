@@ -41,14 +41,16 @@ for who, zoom in [("Claude Code", 1.7), ("Codex", 1.45)]:
     c_speed += [(o - 0.9, 1.5 if who == "Claude Code" else 2.2), (o + 0.5, 2.4), (a - 0.8, 1.2), (a + 0.4, 2.6)]
     c_keys += [(o - 0.4, 1.35, 1000, cy), (a - 1.0, 1.35, 1000, cy), (a - 0.5, zoom, ax - 160, ay + 80), (a + 0.3, zoom, ax - 160, ay + 80),
                (a + 1.0, 1.0, 720, 405)]
-# back to chat, into Gemini's draft thread
-c_speed += [(C["chatnav"] - 0.9, 2.6), (C["gthread"] - 0.8, 1.3), (C["gthread"] + 0.8, 2.0),
-            (C["ask"] - 0.6, 1.15), (C["asked"] + 0.3, 1.9), (C["revised"] - 0.2, 1.0),
-            (C["replied"] + 2.2, 1.6), (C["applied"] - 0.8, 1.0), (C["applied"] + 0.6, 2.2), (C["finaldoc"] + 0.5, 1.4)]
+# Gemini's draft: the question on its comment in Docs, then Open in chat
+(gx, gy), (qx, qy) = at("open_Gemini"), at("ask")
+gcy = min(max((gy + qy) / 2, 330), 560)
+c_speed += [(C["open_Gemini"] - 0.9, 1.6), (C["ask"] - 0.4, 1.2), (C["asked"] + 0.3, 1.6),
+            (C["inchat"] - 0.8, 1.1), (C["inchat"] + 0.5, 2.2), (C["revised"] - 0.4, 1.0),
+            (C["replied"] + 2.4, 1.6), (C["applied"] - 0.8, 1.0), (C["applied"] + 0.5, 2.4), (C["finaldoc"] + 0.5, 1.4)]
 ax, ay = at("applied")
-c_keys += [(C["gthread"] - 0.2, *WIDE), (C["gthread"] + 1.0, 1.22, 730, 330), (C["ask"] - 0.4, 1.22, 730, 330),
-           (C["ask"] + 0.4, 1.35, 640, 560), (C["asked"] + 0.2, 1.35, 640, 560), (C["revised"] - 0.1, 1.22, 730, 360),
-           (C["applied"] - 1.2, 1.22, 730, 360), (C["applied"] - 0.5, 1.7, ax + 120, ay + 40), (C["applied"] + 0.5, 1.7, ax + 120, ay + 40),
+c_keys += [(C["open_Gemini"] - 0.6, 1.3, 1040, gcy), (C["ask"] - 0.2, 1.45, 1080, gcy), (C["inchat"] - 0.2, 1.45, 1080, gcy),
+           (C["inchat"] + 1.2, 1.22, 730, 330), (C["applied"] - 1.4, 1.22, 730, 330),
+           (C["applied"] - 0.6, 1.6, ax + 120, ay + 40), (C["applied"] + 0.5, 1.6, ax + 120, ay + 40),
            (C["finaldoc"] - 0.2, *WIDE), (C["end"], 1.0, 720, 405)]
 
 CLIPS = [
