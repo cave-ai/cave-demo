@@ -17,6 +17,8 @@ npm run dev
 
 Presentations live in `slides/` and reusable themes live in `themes/`.
 
+Product demo videos live in `videos/`. Each one has its own README with how to share it, swap its song, and re-edit it. Start with [`videos/docs-review`](videos/docs-review).
+
 ## Deploy your fork
 
 Sign in to your own Cloudflare account, then deploy:

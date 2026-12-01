@@ -1,0 +1,5 @@
+01-chat	0	8.22	Chat: the team splits up the work
+02-claude-code	8.22	19.35	Claude Code drafts the rollout change
+03-agents-report-back	19.35	23.73	Gemini and Codex report back
+04-review-in-docs	23.73	34.56	Quick review in Docs: Claude and Codex applied
+05-gemini-in-chat	34.56	62.01	Gemini's draft in chat: question, revision, apply

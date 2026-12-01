@@ -1,0 +1,8 @@
+start 0.00 
+l1 1.40 
+l2 3.83 
+l3 5.60 
+focus 8.09 
+typed 9.25 
+sent 11.11 
+end 12.72 

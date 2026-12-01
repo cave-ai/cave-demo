@@ -1,0 +1,19 @@
+start 0.00 
+g1 1.53 
+c1 2.88 
+docs 6.81 
+open_Claude Code 11.99 1276 525
+apply_Claude Code 16.85 1355 430
+open_Codex 22.29 1276 664
+apply_Codex 26.72 1355 502
+chatnav 29.96 
+docchat 33.97 184 362
+thread 38.14 644 165
+gthread 48.24 858 305
+ask 52.23 
+asked 55.26 
+revised 58.01 
+replied 59.07 
+applied 64.42 407 362
+finaldoc 68.02 967 84
+end 73.03 
