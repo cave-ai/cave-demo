@@ -15,6 +15,7 @@ import { agentDraft, agentSay, say, waitForDraftBy } from "./agents.ts";
 import type { Scene } from "./agents.ts";
 import type { Browser } from "./browser.ts";
 import { makeBrowser } from "./browser.ts";
+import { mediaDuration } from "./music.ts";
 import { BoxSchema, RecordingLogSchema } from "./demo.schema.ts";
 import type { Box, RecordingLog, Step, StepLog, Take, TakeLog } from "./demo.schema.ts";
 import {
@@ -51,6 +52,10 @@ interface Moment {
   readonly at?: number;
   readonly box?: Box;
 }
+
+/** Opens a page, trying again if it is slow to load (opening has no side effects). */
+const openPage = ({ browser, url }: { readonly browser: Browser; readonly url: string }) =>
+  browser.run(["open", url]).pipe(Effect.retry({ schedule: Schedule.spaced("2 seconds"), times: 2 }));
 
 const isBackground = (step: Step) => "background" in step && step.background === true;
 
@@ -279,12 +284,10 @@ const runStep = ({
       return typeStep({ browser, ptr, step });
     }
     case "open": {
-      return browser
-        .run([
-          "open",
-          `${appUrl}${fillTemplate({ template: step.path, values: templateValues(scene) })}`,
-        ])
-        .pipe(Effect.as({}));
+      return openPage({
+        browser,
+        url: `${appUrl}${fillTemplate({ template: step.path, values: templateValues(scene) })}`,
+      }).pipe(Effect.as({}));
     }
     case "wait": {
       return (
@@ -338,10 +341,10 @@ const prepareBrowser = ({
 }) =>
   Effect.gen(function* prepareBrowserEffect() {
     if (take.start !== undefined) {
-      yield* browser.run([
-        "open",
-        `${appUrl}${fillTemplate({ template: take.start, values: templateValues(scene) })}`,
-      ]);
+      yield* openPage({
+        browser,
+        url: `${appUrl}${fillTemplate({ template: take.start, values: templateValues(scene) })}`,
+      });
       yield* sleep(4000);
     }
     yield* browser.run(["mouse", "move", "1000", "420"]);
@@ -411,13 +414,14 @@ const recordTake = ({
       yield* prepareTerminal({ take });
     }
     yield* prepareBrowser({ appUrl: options.appUrl, browser, scene, take });
+    yield* warmUpRecording({ browser, file });
     yield* browser.run([
       "record",
       "start",
       file,
       ...(take.source === "browser" ? ["--cursor"] : []),
       "--fps",
-      "30",
+      String(take.fps ?? (take.source === "terminal" ? 15 : 24)),
     ]);
     const startMs = yield* Clock.currentTimeMillis;
     const logs = yield* Ref.make<readonly StepLog[]>([]);
@@ -441,10 +445,21 @@ const recordTake = ({
       ({ index, step }) => record(step, index),
       { discard: true }
     );
-    const stop = browser.run(["record", "stop"]);
-    yield* steps.pipe(Effect.ensuring(Effect.ignore(stop)));
+    const stopReport = yield* Ref.make<typeof StopReportSchema.Type>({});
+    const stop = browser.run(["record", "stop"]).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(StopReportSchema)),
+      Effect.tap((report) => Ref.set(stopReport, report))
+    );
+    yield* steps.pipe(
+      Effect.ensuring(
+        stop.pipe(
+          Effect.catch((cause) => Console.log(`    stopping the recording failed: ${cause.message}`))
+        )
+      )
+    );
     const duration = secondsSince({ nowMs: yield* Clock.currentTimeMillis, startMs });
     yield* Fiber.join(background);
+    yield* checkRecording({ duration, file, report: yield* Ref.get(stopReport), take: take.id });
     const all = yield* Ref.get(logs);
     const takeLog: TakeLog = {
       duration,
@@ -454,6 +469,71 @@ const recordTake = ({
     };
     return takeLog;
   });
+
+const StopReportSchema = Schema.Struct({
+  capturedFrames: Schema.optional(Schema.Number),
+  frames: Schema.optional(Schema.Number),
+});
+
+/** Repaints the page without changing how it looks, so the screencast sends a frame. */
+const REPAINT_SCRIPT =
+  "(() => { const s = document.body.style; s.outline = s.outline === '0px solid transparent' ? '' : '0px solid transparent'; return true; })()";
+
+/**
+ * Probes the browser's screencast before a take: records for a second while
+ * repainting, and checks frames arrived. Right after another session's
+ * recording, a screencast can start without delivering any frames; trying
+ * again once it's healthy keeps the take from coming out empty.
+ */
+const warmUpRecording = ({ browser, file }: { readonly browser: Browser; readonly file: string }) =>
+  Effect.gen(function* warmUpRecordingEffect() {
+    const fs = yield* FileSystem.FileSystem;
+    const scratch = `${file}.warmup.mp4`;
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      yield* browser.run(["record", "start", scratch, "--fps", "30"]);
+      for (let poke = 0; poke < 4; poke += 1) {
+        yield* sleep(300);
+        yield* Effect.ignore(browser.evaluate(REPAINT_SCRIPT));
+      }
+      const report = yield* browser
+        .run(["record", "stop"])
+        .pipe(Effect.flatMap(Schema.decodeUnknownEffect(StopReportSchema)));
+      yield* fs.remove(scratch, { force: true });
+      if ((report.capturedFrames ?? 1) > 0) {
+        return;
+      }
+      yield* Console.log(`    the screencast sent no frames; trying again (${attempt}/4)`);
+      yield* sleep(1500);
+    }
+    return yield* Effect.fail(
+      new Error(`The "${browser.session}" browser isn't sending screencast frames. Restart its agent-browser session and record again.`)
+    );
+  });
+
+/** Fails clearly when a take's file is missing or much shorter than the take. */
+const checkRecording = ({
+  duration,
+  file,
+  report,
+  take,
+}: {
+  readonly duration: number;
+  readonly file: string;
+  readonly report: typeof StopReportSchema.Type;
+  readonly take: string;
+}) =>
+  mediaDuration({ file }).pipe(
+    Effect.orElseSucceed(() => 0),
+    Effect.flatMap((recorded) =>
+      recorded >= duration * 0.8
+        ? Effect.void
+        : Effect.fail(
+            new Error(
+              `The recording of "${take}" is ${recorded.toFixed(1)} s for a ${duration.toFixed(1)} s take (${report.capturedFrames ?? "?"} frames captured, ${report.frames ?? "?"} written), so the browser didn't record it. Run the record again.`
+            )
+          )
+    )
+  );
 
 /** Runs a take's fallback steps off camera, so a skipped live take still leaves the doc as the story needs. */
 const runFallback = ({

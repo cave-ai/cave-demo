@@ -114,6 +114,9 @@ A take has:
 - `start`: an app path. It can use `{tribe}`, `{channel}` and `{doc}`.
 - `terminal` (terminal takes only): `{ browserSession, tmux, command? }`.
 - `fallback`: steps that run off camera when a live take is skipped.
+- `fps`: the recording frame rate. The default is 24 for browser takes and 15 for terminal takes. agent-browser abandons a recording whose encoder falls behind, and that happens at 30 fps and 2× scale while agents are busy. The render is always 30 fps.
+
+Before each take, the recorder checks that the browser is sending frames. After the take, it checks that the file has about the take's length. A failed take stops the run with a clear error instead of leaving an empty file for the renderer.
 
 ## How it works
 

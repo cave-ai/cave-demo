@@ -206,7 +206,8 @@
           "thenVisible": {
             "label": "Apply draft",
             "within": "article[aria-label=\"Comment by Claude Code\"]"
-          }
+          },
+          "camera": "hold"
         },
         {
           "kind": "click",

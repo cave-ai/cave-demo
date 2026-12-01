@@ -187,6 +187,12 @@ export const TerminalSchema = Schema.Struct({
 });
 
 export const TakeSchema = Schema.Struct({
+  /**
+   * Frames per second to record at. Defaults to 24 for the browser and 15 for
+   * a terminal: agent-browser abandons a recording whose encoder falls behind, which
+   * happens at 2× scale when the machine is busy.
+   */
+  fps: Schema.optional(Schema.Number),
   /** Steps run unrecorded instead of a skipped live take, so the story stays the same. */
   fallback: Schema.optional(Schema.Array(StepSchema)),
   id: Schema.String,
