@@ -1,0 +1,126 @@
+# demo-video
+
+Makes Cave product demo videos from a spec. You write the story as data; the CLI seeds a local Cave, records it, and renders a macOS-style screen recording with a smooth camera, then adds music.
+
+`videos/docs-review` in this repo was made with it. Copy that folder to start a new demo.
+
+## Requirements
+
+- [Bun](https://bun.sh) 1.3 or later. Run `bun install` in this folder.
+- [ffmpeg](https://ffmpeg.org) built with librsvg (`ffmpeg -decoders | grep svg`). Homebrew's and Ubuntu's builds have it.
+- To record (not to render):
+  - [agent-browser](https://www.npmjs.com/package/agent-browser).
+  - A local Cave stack (see `videos/docs-review/stack`).
+  - tmux, for a live terminal take.
+
+## Commands
+
+Run from this folder. Paths in the spec and in the flags are relative to the spec's folder.
+
+```bash
+bun src/cli.ts seed ../../videos/<name>/demo.json
+```
+
+```bash
+bun src/cli.ts record ../../videos/<name>/demo.json
+```
+
+```bash
+bun src/cli.ts render ../../videos/<name>/demo.json
+```
+
+```bash
+bun src/cli.ts song ../../videos/<name>/demo.json music/song.m4a
+```
+
+| Command | What it does |
+| --- | --- |
+| `seed` | Creates the cast in a local Cave, and can be re-run safely: teammates with API keys, bots named for their provider (with its logo), and the channel with everyone in it. It refuses a database or API that isn't local. Tokens go to `.demo/state.json`, which must be git-ignored. |
+| `reset` | Empties the channel and starts from a fresh doc. `record` does this itself. |
+| `record` | Records each take with agent-browser into `recording/<take>.mp4`. It logs each step's timing and the box of the element it acted on to `recording/log.json`. `--take <id>` re-records one take and keeps the rest; `--skip-live` skips a live terminal take and runs its `fallback` steps instead. |
+| `render` | Writes the silent master `master/silent.mp4`. `--seconds 6` renders just the start. A one-minute video takes about two minutes. |
+| `song` | Lays a song under the master (`--offset` seconds into the song) and writes `<spec id>.mp4`, then cuts the clips. |
+| `clips` | Cuts one clip per take into `clips/`. |
+
+`bun src/cli.ts <command> --help` lists every flag. The defaults match the local stack: the API at `http://127.0.0.1:3101`, the app at `https://cave-effect.localhost`, and the `kevin` agent-browser session.
+
+## The spec
+
+A spec is JSON, checked against `src/demo.schema.ts`:
+
+```json
+{
+  "id": "docs-review",
+  "title": "Docs review",
+  "cast": {
+    "kevin": { "kind": "owner", "name": "Kevin" },
+    "maya": { "kind": "member", "name": "Maya" },
+    "gemini": { "kind": "bot", "name": "Gemini", "provider": "gemini", "mcpClient": "gemini-cli" }
+  },
+  "channel": "launch",
+  "doc": { "title": "Launch plan: Docs review", "content": "content/doc.md" },
+  "endCard": { "title": "Docs review", "subtitle": "getcave.ai" },
+  "takes": [
+    {
+      "id": "chat",
+      "source": "browser",
+      "start": "/tribe/{tribe}/chat/{channel}",
+      "window": { "app": "Cave", "title": "Cave — #launch" },
+      "steps": [
+        { "kind": "say", "as": "maya", "text": "Gemini can split the metrics by week." },
+        { "kind": "type", "into": { "css": "[contenteditable=true]" }, "text": "Great." },
+        { "kind": "click", "target": { "label": "Send message" } }
+      ]
+    }
+  ]
+}
+```
+
+Steps:
+
+| Kind | Fields | Notes |
+| --- | --- | --- |
+| `say` | `as`, `text` | A teammate posts in the channel through the REST API. |
+| `agent-say` | `as`, `text`, `inDraftThreadOf?` | A bot posts through MCP. Its `mcpClient` sets the message badge. `inDraftThreadOf` posts in the thread under that cast member's draft. |
+| `agent-draft` | `as`, `title`, `content?`, `note?`, `after?`, `background?`, `revise?`, `replaceSection?` | A bot proposes a draft through MCP. `after` waits for another cast member's draft first. `background` runs it alongside the take. `revise` with `replaceSection: {from, to, with}` rewrites one section of the doc as it is now. |
+| `click` | `target`, `approach?`, `hover?`, `rest?`, `thenVisible?`, `thenUrlContains?` | Glides the pointer and clicks. `approach: "above"` comes in from above, clear of hover popups. `thenVisible` and `thenUrlContains` check the click worked and retry. |
+| `type` | `into`, `text` | Clicks the field, then types word by word. |
+| `scroll`, `open`, `wait` | `to` / `path` / `ms`, `for` | `wait.for` waits for an element. |
+| `terminal-prompt` | `prompt`, `until`, `waitForDraftBy?` | Types into the take's tmux session and waits until the screen matches `until`. |
+
+A target is `{ css?, label?, text?, within? }`: a CSS selector, an `aria-label`, or a control's exact text, optionally inside another element.
+
+Every step can also set:
+
+- `id`: a name for the step in the log.
+- `pace`: `slow`, `normal`, `fast` or `skip`.
+- `camera`: `wide`, `follow`, `hold`, or `{ "zoom": 1.4, "at": { "x": 700, "y": 300 } }` in app pixels.
+
+By default the camera follows clicks, typing and messages, and pulls out for page changes.
+
+A take has:
+
+- `source`: `browser` or `terminal`.
+- `window`: the app name and title, for the menu bar and title bar.
+- `start`: an app path. It can use `{tribe}`, `{channel}` and `{doc}`.
+- `terminal` (terminal takes only): `{ browserSession, tmux, command? }`.
+- `fallback`: steps that run off camera when a live take is skipped.
+
+## How it works
+
+| File | Role |
+| --- | --- |
+| `cli.ts` | The commands. |
+| `seed.ts`, `seed.util.ts` | Seed and reset. These use Bun's Postgres client for the rows the API can't create. |
+| `cave.client.ts` | Cave's REST API and an MCP session (JSON-RPC over HTTP). |
+| `agents.ts` | The scripted `say`, `agent-say` and `agent-draft` steps. |
+| `browser.ts`, `recorder.ts`, `recorder.util.ts` | agent-browser driving and the recorder. |
+| `timeline.util.ts` | Speeds per step, the cut of each take, and crossfades. |
+| `camera.util.ts` | Camera targets, the smoothed path, and the zoompan expressions. |
+| `desktop.util.ts` | The wallpaper, menu bar, window and end card, as SVG. |
+| `render-graph.util.ts`, `render.ts` | The ffmpeg filter graph and the render. |
+| `music.ts`, `music.util.ts` | The song and the clips. |
+
+Everything in `*.util.ts` is pure and unit-tested (`bun test`).
+
+The renderer writes each piecewise-linear expression (the retime and the camera) so that its pieces meet exactly. A frame that fell in a gap between two pieces would get a zero value and show as a one-frame flash, so keep that property if you change them. `bun test` checks it.

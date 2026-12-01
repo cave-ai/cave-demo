@@ -19,6 +19,8 @@ Presentations live in `slides/` and reusable themes live in `themes/`.
 
 Product demo videos live in `videos/`. Each one has its own README with how to share it, swap its song, and re-edit it. Start with [`videos/docs-review`](videos/docs-review).
 
+They're made with [`packages/demo-video`](packages/demo-video): you write the story as a spec, and it seeds a local Cave, records the takes, and renders a macOS-style screen recording with a following camera and music. In Claude Code, the `demo-video` skill walks a new session through making one.
+
 ## Deploy your fork
 
 Sign in to your own Cloudflare account, then deploy:

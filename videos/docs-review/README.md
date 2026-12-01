@@ -15,7 +15,7 @@ The story: James questions a Monday rollout in `#launch`. Maya hands the success
 
 ## How it's made
 
-The whole video comes from one spec, `demo.json`, and the demo CLI in [cave-monorepo](https://github.com/cave-ai/cave-monorepo) (`scene/demo`). The CLI has four main steps:
+The whole video comes from one spec, `demo.json`, and the demo CLI in [`packages/demo-video`](../../packages/demo-video) (its README has the full spec reference). The CLI has four main steps:
 
 | Step | Command | What it does |
 | --- | --- | --- |
@@ -24,10 +24,10 @@ The whole video comes from one spec, `demo.json`, and the demo CLI in [cave-mono
 | Render | `demo render` | Cuts and speeds up each take, puts it in a window on a macOS desktop, crossfades between takes, moves a smoothed camera that follows the action, and adds the end card. Writes the silent master. |
 | Song | `demo song` | Lays a song under the master and cuts one clip per take. |
 
-Run the commands from your cave-monorepo checkout and pass the spec's full path:
+Run `bun install` once in `packages/demo-video`, then define `demo` so the commands below work from this folder:
 
 ```bash
-alias demo="bun run --cwd ~/cave-monorepo/scene/demo demo"
+demo() { (cd ../../packages/demo-video && bun src/cli.ts "$@"); }
 ```
 
 Paths in the spec and in the flags (`--log`, `--out` and so on) are relative to the spec's folder.
@@ -61,7 +61,7 @@ The Claude Code take is live, so its draft and its message are worded differentl
 
 ## Change the song
 
-You need [ffmpeg](https://ffmpeg.org) (`brew install ffmpeg`) and the cave-monorepo checkout with `bun install` run.
+You need [ffmpeg](https://ffmpeg.org) (`brew install ffmpeg`) and [Bun](https://bun.sh).
 
 ```bash
 demo song "$PWD/demo.json" path/to/song.mp3
@@ -127,6 +127,8 @@ The chat ending relies on a Cave fix that makes **Open in chat** on a draft show
 1. Copy this folder.
 2. Write the story as a spec.
 3. Run `demo seed`, `demo record`, `demo render` and `demo song`.
+
+In Claude Code, the `demo-video` skill in this repo walks through it.
 
 ## Brand and licensing
 
