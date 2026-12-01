@@ -1,6 +1,7 @@
 import { stepId } from "./recorder.util.ts";
 import {
   ACTION_LEAD_SECONDS,
+  ACTION_SPEED,
   ACTION_TAIL_SECONDS,
   CROSSFADE_SECONDS,
   PACE_SPEED,
@@ -84,7 +85,7 @@ export const stepIntervals = ({
     if (hasActionMoment(step) && step.pace !== "skip") {
       windows.push({
         from: step.at - ACTION_LEAD_SECONDS,
-        speed: Math.min(1, defaultSpeed(step)),
+        speed: Math.min(ACTION_SPEED, defaultSpeed(step)),
         to: step.at + ACTION_TAIL_SECONDS,
       });
     }

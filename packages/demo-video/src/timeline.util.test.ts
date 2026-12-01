@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   ACTION_LEAD_SECONDS,
+  ACTION_SPEED,
   ACTION_TAIL_SECONDS,
   CROSSFADE_SECONDS,
   PACE_SPEED,
@@ -39,14 +40,14 @@ describe("speedSegments", () => {
     }
   });
 
-  test("plays the moment a click lands at real speed and the rest at the step's pace", () => {
+  test("slows to the action speed around the moment a click lands, and plays the rest at the step's pace", () => {
     const segments = speedSegments({
       steps: [step({ at: 6, end: 6.3, kind: "click", start: 4 })],
       trimEnd: 10,
       trimStart: 0,
     });
-    expect(speedAt(segments, 6 - ACTION_LEAD_SECONDS + 0.01)).toBe(1);
-    expect(speedAt(segments, 6 + ACTION_TAIL_SECONDS - 0.01)).toBe(1);
+    expect(speedAt(segments, 6 - ACTION_LEAD_SECONDS + 0.01)).toBe(ACTION_SPEED);
+    expect(speedAt(segments, 6 + ACTION_TAIL_SECONDS - 0.01)).toBe(ACTION_SPEED);
     expect(speedAt(segments, 2)).toBe(PACE_SPEED.normal);
     expect(speedAt(segments, 8)).toBe(PACE_SPEED.normal);
   });

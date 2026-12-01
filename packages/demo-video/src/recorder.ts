@@ -63,7 +63,7 @@ const sleep = (ms: number) => Effect.sleep(`${Math.max(0, Math.round(ms))} milli
 
 const VIEWPORT_HEIGHT = 810;
 const UrlSchema = Schema.Struct({ url: Schema.String });
-const GLIDE_MS = 600;
+const GLIDE_MS = 450;
 const SCROLL_STEP = 220;
 
 /** The pointer and page actions a take uses, on one browser session. */

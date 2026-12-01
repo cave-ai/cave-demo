@@ -37,8 +37,13 @@ export const TERMINAL_WAIT_SPEED = 4.2;
 /** Speed used for typing, so words appear at a readable rate. */
 export const TYPING_SPEED = 1.2;
 
-/** Around the moment a step acts (a click, a message arriving), play at real speed. */
-export const ACTION_LEAD_SECONDS = 0.6;
+/**
+ * Around the moment a step acts (a click, a message arriving), slow down to
+ * this speed, from a little before the moment to a little after it: slow
+ * enough to follow the pointer and see the click, quick enough not to drag.
+ */
+export const ACTION_SPEED = 1.35;
+export const ACTION_LEAD_SECONDS = 0.45;
 export const ACTION_TAIL_SECONDS = 0.35;
 
 /** Takes are crossfaded into each other over this long. */
