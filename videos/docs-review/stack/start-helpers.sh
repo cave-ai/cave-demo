@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Recording helpers on top of stack.sh: logo server, terminal window, browser sessions.
-D="$(cd "$(dirname "$0")" && pwd)"; . "$D/env.sh"
+# Recording helpers on top of start-cave.sh: logo server, terminal window, browser sessions.
+# Sign Kevin in once in the "kevin" agent-browser session and save its state to
+# stack/kevin-state.json (git-ignored) with `agent-browser state save`.
+D="$(cd "$(dirname "$0")" && pwd)"; APP="${APP:-https://cave-effect.localhost}"; mkdir -p /tmp/cave-logs
 cd "${CAVE_REPO:?Set CAVE_REPO to your cave-monorepo checkout}"
 pgrep -f "avatars/serve.py" >/dev/null || (nohup python3 $D/avatars/serve.py $D/avatars >/tmp/cave-logs/avatars.log 2>&1 &)
 bunx portless alias bot-avatars 7690 >/dev/null 2>&1
@@ -8,7 +10,7 @@ pgrep -f "http.server 7681" >/dev/null || (cd $D/term && nohup python3 -m http.s
 pgrep -f "term/server.py" >/dev/null || (cd $D/term && nohup python3 server.py tmux new-session -A -s cc -c "$HOME/launch-notes" >/tmp/cave-logs/term-ws.log 2>&1 &)
 sleep 1.5
 AGENT_BROWSER_SESSION=kevin agent-browser close >/dev/null 2>&1
-AGENT_BROWSER_SESSION=kevin agent-browser --state $D/kevin-state.json open "$APP/tribe/cave/chat/$CH" >/dev/null 2>&1
+AGENT_BROWSER_SESSION=kevin agent-browser --state $D/kevin-state.json open "$APP/tribe/cave/chat" >/dev/null 2>&1
 AGENT_BROWSER_SESSION=term agent-browser close >/dev/null 2>&1
 AGENT_BROWSER_SESSION=term agent-browser open http://127.0.0.1:7681/index.html >/dev/null 2>&1
 sleep 3

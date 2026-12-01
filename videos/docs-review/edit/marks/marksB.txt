@@ -1,6 +1,0 @@
-start 0.00 
-typed 5.02 
-sent 5.53 
-draft 18.13 
-done 25.20 
-end 27.70 

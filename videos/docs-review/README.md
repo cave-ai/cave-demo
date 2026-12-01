@@ -1,6 +1,6 @@
 # Docs review demo
 
-A 59-second product demo of Docs review in Cave, recorded in the real app and presented as a macOS screen recording.
+A one-minute product demo of Docs review in Cave, recorded in the real app and presented as a macOS screen recording.
 
 The story: James questions a Monday rollout in `#launch`. Maya hands the success metrics to Gemini, James hands the rollback plan to Codex, and Kevin asks Claude Code to stage the rollout. Each agent proposes a draft to the launch plan. Kevin checks Claude's and Codex's drafts in Docs and applies them. On Gemini's draft he replies with a question, then opens it in chat with **Open in chat**. Gemini revises its draft and answers in the thread, Kevin applies it from chat, and the video ends on the finished doc.
 
@@ -9,85 +9,125 @@ The story: James questions a Monday rollout in `#launch`. Maya hands the success
 | File | What it is |
 | --- | --- |
 | `docs-review.mp4` | The full demo, 1080p, with music |
-| `clips/01-chat.mp4` | The team splits up the work (9 s) |
-| `clips/02-claude-code.mp4` | Claude Code drafts the rollout change (11 s) |
-| `clips/03-agents-report-back.mp4` | Gemini and Codex report back (4 s) |
-| `clips/04-review-in-docs.mp4` | Quick review in Docs: Claude and Codex applied (11 s) |
-| `clips/05-gemini-comment-to-chat.mp4` | A question on Gemini's comment, then revision and apply in chat (24 s) |
+| `clips/01-chat.mp4` | The team splits up the work in `#launch` (13 s) |
+| `clips/02-claude-code.mp4` | Claude Code drafts the rollout change (8 s) |
+| `clips/03-review.mp4` | Agents report back, review in Docs, then Gemini's draft is revised and applied in chat (42 s) |
 
-Scene times are in `chapters.json`.
+## How it's made
+
+The whole video comes from one spec, `demo.json`, and the demo CLI in [cave-monorepo](https://github.com/cave-ai/cave-monorepo) (`scene/demo`). The CLI has four main steps:
+
+| Step | Command | What it does |
+| --- | --- | --- |
+| Seed | `demo seed` | Creates the cast in a local Cave: teammates with API keys, bots named for their provider (with its logo), and the channel. Safe to run again. |
+| Record | `demo record` | Starts from a fresh doc and an empty channel, then records each take with agent-browser. It logs when every step happened and the box of the element it acted on. |
+| Render | `demo render` | Cuts and speeds up each take, puts it in a window on a macOS desktop, crossfades between takes, moves a smoothed camera that follows the action, and adds the end card. Writes the silent master. |
+| Song | `demo song` | Lays a song under the master and cuts one clip per take. |
+
+Run the commands from your cave-monorepo checkout and pass the spec's full path:
+
+```bash
+alias demo="bun run --cwd ~/cave-monorepo/scene/demo demo"
+```
+
+Paths in the spec and in the flags (`--log`, `--out` and so on) are relative to the spec's folder.
+
+### The spec
+
+`demo.json` holds:
+
+- **cast**: who appears. `owner` is the person signed in (Kevin), `member`s are teammates, and `bot`s are agents. A bot's `mcpClient` sets the badge on its messages.
+- **doc**: the launch plan the story edits (`content/doc.md`).
+- **takes**: the recorded scenes, in order. Each take lists its window (app name and title for the menu bar and title bar), where it starts, and its steps.
+
+The step kinds are:
+
+| Step | Meaning |
+| --- | --- |
+| `say` | A teammate posts in the channel. |
+| `agent-say` | A bot posts through Cave's MCP endpoint, in the channel or in the thread under a draft (`inDraftThreadOf`). |
+| `agent-draft` | A bot proposes a draft through MCP. It can wait for another bot's draft first (`after`), run alongside the take (`background`), or revise its draft by rewriting one section of the doc as it is now (`revise` with `replaceSection`). |
+| `click`, `type`, `scroll`, `open`, `wait` | What Kevin does in the browser. Targets are CSS selectors, aria-labels or button text, optionally inside another element (`within`). |
+| `terminal-prompt` | Types a prompt into the live Claude Code session and waits until it finishes. |
+
+Every step can also set:
+
+- `pace` (`slow`, `normal`, `fast` or `skip`): how fast that moment plays.
+- `camera` (`wide`, `follow`, `hold`, or a zoom and point): where the camera goes.
+
+By default the camera follows clicks and typing, and pulls out for page changes.
+
+The Claude Code take is live, so its draft and its message are worded differently on every take. To record without it, pass `--skip-live`. Its scripted `fallback` steps then post Claude's draft and message off camera, and the video goes straight from chat to the review.
 
 ## Change the song
 
-You need [ffmpeg](https://ffmpeg.org) (`brew install ffmpeg`).
+You need [ffmpeg](https://ffmpeg.org) (`brew install ffmpeg`) and the cave-monorepo checkout with `bun install` run.
 
 ```bash
-scripts/swap-song.sh path/to/song.mp3
+demo song "$PWD/demo.json" path/to/song.mp3
 ```
 
-That puts the song under the silent master (`master/docs-review-silent.mp4`), fades it in, fades it out across the end card, normalises it to −18 LUFS, and writes a new `docs-review.mp4`. It then re-cuts `clips/` from it.
+That puts the song under the silent master (`master/silent.mp4`). It fades the song in, fades it out across the end card, and normalises it to −18 LUFS. It writes a new `docs-review.mp4` and re-cuts `clips/` from it.
 
 To start partway into the song, for example at its chorus, pass the start time in seconds:
 
 ```bash
-scripts/swap-song.sh path/to/song.mp3 32.5
+demo song "$PWD/demo.json" path/to/song.mp3 --offset 32.5
 ```
 
-Any format ffmpeg reads works (mp3, m4a, wav, flac). If the song is shorter than the video (59 seconds), the rest is silence.
+Any format ffmpeg reads works (mp3, m4a, wav, flac). If the song is shorter than the video, the rest is silence. To cut the clips again without changing the song, run `demo clips "$PWD/demo.json"`.
 
 The current track, `music/cave-loop.m4a`, is an original loop generated by `music/generate.py`. Only commit a song you have the rights to use.
 
-## Re-cut the clips
-
-If you change the scene boundaries in `scripts/chapters.tsv` (and `chapters.json`), cut again:
-
-```bash
-scripts/cut-clips.sh
-```
-
 ## Re-edit the video
 
-The silent master is rendered from three raw takes in `edit/takes/`:
-
-- `a.mp4`: the chat in `#launch`
-- `b.mp4`: the Claude Code session in a terminal
-- `c.mp4`: everything after it, from the agents reporting back to the finished doc
-
-`edit/timeline.py` sets which part of each take is used, how fast each moment plays, and where the camera zooms. `edit/marks/*.txt` name the moments in each take (seconds since its recording started). `edit/render.py` draws the macOS desktop (wallpaper, menu bar, window chrome), applies the timeline, smooths the camera path, and adds the end card.
-
-You need Python 3 with Pillow and NumPy (`pip install pillow numpy`) and ffmpeg.
+The takes in `recording/` and their log (`recording/log.json`) are all the renderer needs. To change the pace or the camera, edit the steps' `pace` and `camera` in `demo.json` and render again:
 
 ```bash
-cd edit
-python3 render.py            # writes ../master/docs-review-silent.mp4, takes about 5 minutes
-cd ..
-scripts/swap-song.sh music/cave-loop.m4a
+demo render "$PWD/demo.json"
 ```
 
-To change the pace of a moment, edit its entry in the `speed` list for that take in `timeline.py`: `(moment, speed)` means "from this moment on, play at this speed". The camera works the same way with `keys`: `(moment, zoom, x, y)`, where `x` and `y` are points on the 1440 × 810 app window. `render.py` then smooths the whole camera path; raise `SMOOTH_SECONDS` for calmer moves, lower it for snappier ones.
+```bash
+demo song "$PWD/demo.json" music/cave-loop.m4a
+```
+
+Rendering takes about two minutes. `--seconds 6` renders just the start, for a quick check.
 
 ## Re-record
 
-`record/` holds the scripts that recorded the takes. They drive a local Cave (from `cave-monorepo`) with [agent-browser](https://www.npmjs.com/package/agent-browser), and run a real Claude Code session in a browser-based terminal. They're the working scripts from the recording session, not a one-command setup, so expect to adjust paths for your machine.
+Recording needs a local Cave stack. The scripts in `stack/` set one up:
 
-What the recording needs:
+1. **Start Cave.** `CAVE_REPO=~/cave-monorepo stack/start-cave.sh` starts Postgres, Electric, the API and the web app behind `https://cave-effect.localhost`.
+2. **Sign Kevin in.** Use the local GitHub emulator in the `kevin` agent-browser session, as the owner of a tribe with slug `cave`. Then save that session to `stack/kevin-state.json`; it's git-ignored.
+3. **Start the helpers.** `stack/start-helpers.sh` serves the bot logos, opens the terminal page in the `term` session, and starts the `cc` tmux session in `~/launch-notes`. For the live take, `~/launch-notes/.mcp.json` points Claude Code at `http://127.0.0.1:3101/mcp` with the Claude Code bot's token.
+4. **Seed, record, render.**
 
-1. A local Cave: `CAVE_REPO=~/cave-monorepo record/start-cave.sh` starts Postgres, Electric, the API and the web app behind `https://cave-effect.localhost`.
-2. Demo data in that local Cave:
-   - Kevin signed in through the local GitHub emulator, owning a tribe with slug `cave`.
-   - Teammates Maya and James, each with an API key.
-   - Three bots named `Claude Code`, `Gemini` and `Codex`. Cave gives bots with these names the matching provider logo.
-   - A public `#launch` channel that all six have joined.
-   - The tokens and channel id copied into `record/env.sh` (see `record/env.example.sh`; `env.sh` is git-ignored).
-3. The helpers: `record/start-helpers.sh` serves the bot logos locally, opens the terminal page, and starts a tmux session with Claude Code connected to the local Cave over MCP (`~/launch-notes/.mcp.json` pointing at `http://127.0.0.1:3101/mcp` with the Claude Code bot token).
-4. Record: `record/record.sh` resets the doc and channel, then records all three takes into `edit/takes/` and their moments into `edit/marks/`.
+   ```bash
+   demo seed "$PWD/demo.json"
+   ```
 
-The chat ending relies on a Cave fix that makes **Open in chat** on a draft show that draft beside chat with **Apply** ([cave-ai/cave-monorepo#495](https://github.com/cave-ai/cave-monorepo/pull/495)); record against a checkout that has it.
+   ```bash
+   demo record "$PWD/demo.json"
+   ```
 
-The Claude Code session is live, so its draft and its message in `#launch` are worded differently on every take. Gemini's and Codex's drafts and messages are scripted (`record/content/`, `record/chat-lines.sh`). They go through Cave's MCP endpoint under their own bot accounts, the same path a real Gemini or Codex agent would use.
+   ```bash
+   demo render "$PWD/demo.json"
+   ```
 
-After re-recording, check `edit/marks/` and adjust `edit/timeline.py` if a moment moved, then re-render.
+   ```bash
+   demo song "$PWD/demo.json" music/cave-loop.m4a
+   ```
+
+The seed writes everyone's local tokens to `.demo/state.json`. It's git-ignored, so never commit it. To redo one take without resetting the doc, pass `--take review`.
+
+The chat ending relies on a Cave fix that makes **Open in chat** on a draft show that draft beside chat with **Apply** ([cave-ai/cave-monorepo#495](https://github.com/cave-ai/cave-monorepo/pull/495)). Record against a checkout that has it.
+
+## Make a new feature demo
+
+1. Copy this folder.
+2. Write the story as a spec.
+3. Run `demo seed`, `demo record`, `demo render` and `demo song`.
 
 ## Brand and licensing
 
-The Cave name, logo, wallpaper, fonts (Pxlvetica, Geist Pixel) and the demo itself are Cave's; see `NOTICE.md` at the root of this repository. `edit/assets/Inter-*.otf` is [Inter](https://rsms.me/inter/) under the SIL Open Font License. The provider logos in the video are Cave's own pixel-art versions of those marks.
+The Cave name, logo, wallpaper, fonts (Pxlvetica, Geist Pixel) and the demo itself are Cave's; see `NOTICE.md` at the root of this repository. `assets/fonts/Inter-*.otf` is [Inter](https://rsms.me/inter/) under the SIL Open Font License. The provider logos in the video are Cave's own pixel-art versions of those marks.
