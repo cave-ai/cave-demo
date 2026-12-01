@@ -287,13 +287,7 @@
           "kind": "wait",
           "ms": 1500,
           "pace": "fast",
-          "camera": {
-            "zoom": 1.22,
-            "at": {
-              "x": 730,
-              "y": 330
-            }
-          }
+          "camera": "window"
         },
         {
           "kind": "agent-draft",
@@ -326,9 +320,7 @@
             "text": "Apply"
           },
           "pace": "slow",
-          "camera": {
-            "zoom": 1.6
-          }
+          "camera": "window"
         },
         {
           "kind": "wait",

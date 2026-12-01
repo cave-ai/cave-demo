@@ -55,6 +55,7 @@ bun src/cli.ts render ../../videos/<name>/demo.json
    - Split the story into takes by window: a browser take for each continuous stretch in the app, and a terminal take for a live coding agent.
    - Give important clicks an `id`. Set `pace: "slow"` on the moment the video is about and `"fast"` on repeats.
    - Set `camera: "wide"` on navigation.
+   - Use `camera: "window"` to bring the whole app close (for a moment that spans panels, such as a thread beside a doc). Avoid fixed zooms: they cut panels mid-word. `follow` already sizes the shot so the element fits whole.
    - Put the drafts' text in `content/`.
 4. **Start the stack.** Run `stack/start-cave.sh` with `CAVE_REPO` pointing at a cave-monorepo checkout. Sign the owner in through the local GitHub emulator in the `kevin` agent-browser session, then run `stack/start-helpers.sh`. Set agent-browser to a 1440 × 810 viewport at 2× scale:
 
@@ -81,6 +82,8 @@ bun src/cli.ts render ../../videos/<name>/demo.json
    ```
 
    Look for a single frame that differs from both neighbours by more than about 5. Small wiggles where the app itself animates are fine.
+
+   Also look at frames at every zoom-in (1 fps contact sheets of each half). Text cut off at the frame's edge means a step needs `camera: "window"` or `"hold"`.
 9. **Score it.** `song <spec> music/<song>`. Only commit music you have the rights to use; `videos/docs-review/music/generate.py` makes an original loop.
 10. **Write the README** for the folder (copy docs-review's and change the story, the clips table and the lengths). Then commit. To share, publish a page with the video as an artifact (encode for the web with `-crf 24`).
 

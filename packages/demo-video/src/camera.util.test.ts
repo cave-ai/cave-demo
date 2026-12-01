@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { evaluatePieces } from "./expression.test-util.ts";
 import {
+  appViewOf,
+  windowTarget,
+  centreInApp,
   cameraKeysForTake,
   cameraPath,
   cropOf,
@@ -185,5 +188,49 @@ describe("piecewiseExpression", () => {
       expect(evaluatePieces({ expression, value: frame, variable: "on" })).toBeGreaterThanOrEqual(1);
     }
     expect(evaluatePieces({ expression, value: 4.5, variable: "on" })).toBeCloseTo(1.45);
+  });
+});
+
+describe("framing", () => {
+  const contains = (outer: { h: number; w: number; x: number; y: number }, inner: typeof outer) =>
+    inner.x >= outer.x - 0.5 &&
+    inner.y >= outer.y - 0.5 &&
+    inner.x + inner.w <= outer.x + outer.w + 0.5 &&
+    inner.y + inner.h <= outer.y + outer.h + 0.5;
+
+  test("keeps a wide element, like the composer, whole in shot", () => {
+    const composer = { h: 110, w: 1140, x: 250, y: 680 };
+    expect(contains(appViewOf(followTarget({ box: composer })), composer)).toBe(true);
+  });
+
+  test("keeps small elements in shot wherever they are", () => {
+    for (const box of [
+      { h: 24, w: 24, x: 4, y: 4 },
+      { h: 30, w: 80, x: 1350, y: 770 },
+      { h: 300, w: 260, x: 1160, y: 200 },
+    ]) {
+      expect(contains(appViewOf(followTarget({ box })), box)).toBe(true);
+    }
+  });
+
+  test("never shows the desktop beside the window once zoomed past it", () => {
+    const window = { h: 810, w: 1440, x: 0, y: 0 };
+    for (const zoom of [1.25, 1.35, 1.45]) {
+      for (const x of [0, 720, 1440]) {
+        const target = { ...centreInApp({ x, y: 405, zoom }), zoom };
+        const view = appViewOf(target);
+        expect(view.x).toBeGreaterThanOrEqual(window.x - 0.5);
+        expect(view.x + view.w).toBeLessThanOrEqual(window.w + 0.5);
+      }
+    }
+  });
+});
+
+describe("window hint", () => {
+  test("fills the frame with the whole window", () => {
+    const view = appViewOf(windowTarget());
+    expect(view.x).toBeCloseTo(0, 0);
+    expect(view.w).toBeCloseTo(1440, 0);
+    expect(view.h).toBeCloseTo(810, 0);
   });
 });

@@ -4,7 +4,7 @@ import { CAMERA_SAMPLE_FRAMES, CAMERA_SMOOTH_SECONDS, FPS } from "./demo.constan
 import { readRecordingLog, readSpec, runCommand } from "./demo.io.ts";
 import { contentMaskSvg, desktopSvg, endCardSvg } from "./desktop.util.ts";
 import { renderPlan } from "./render-graph.util.ts";
-import { layOutTakes } from "./timeline.util.ts";
+import { layOutTakes, withSpecDirections } from "./timeline.util.ts";
 
 const WINDOW_COLOURS = { browser: "#1f2421", terminal: "#242625" } as const;
 const MENU_CLOCK = "Tue 1 Dec  9:41 AM";
@@ -59,7 +59,7 @@ export const renderDemo = ({
 
     const ordered = spec.takes.flatMap((take) => {
       const takeLog = log.takes.find((candidate) => candidate.take === take.id);
-      return takeLog === undefined ? [] : [{ log: takeLog, take }];
+      return takeLog === undefined ? [] : [{ log: withSpecDirections({ take, takeLog }), take }];
     });
     if (ordered.length === 0) {
       return yield* Effect.fail(new Error(`${logFile} has no takes from ${specFile}.`));

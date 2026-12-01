@@ -43,13 +43,41 @@ const clamp = ({
   readonly value: number;
 }) => Math.min(max, Math.max(min, value));
 
-/** Keeps a view of the given zoom inside the app window. */
-export const centreInApp = ({ x, y, zoom }: CameraTarget) => {
-  const halfWidth = APP_WIDTH / zoom / 2;
-  const halfHeight = APP_HEIGHT / zoom / 2;
+/** App zoom grows the desktop zoom faster, because the app window fills only part of the desktop. */
+const DESKTOP_ZOOM_PER_APP_ZOOM = 1.55;
+
+/** Space kept around a followed element, in app pixels. */
+const FOLLOW_MARGIN = 48;
+
+/** The desktop zoom for an app zoom. */
+export const desktopZoom = ({ zoom }: { readonly zoom: number }) =>
+  1 + (zoom - 1) * DESKTOP_ZOOM_PER_APP_ZOOM;
+
+/** How much of the app, in app pixels, a camera at this zoom shows. */
+export const viewSize = ({ zoom }: { readonly zoom: number }) => {
+  const desktop = desktopZoom({ zoom });
   return {
-    x: clamp({ max: APP_WIDTH - halfWidth, min: halfWidth, value: x }),
-    y: clamp({ max: APP_HEIGHT - halfHeight, min: halfHeight, value: y }),
+    h: DESKTOP_HEIGHT / RECORD_SCALE / desktop,
+    w: DESKTOP_WIDTH / RECORD_SCALE / desktop,
+  };
+};
+
+/** The app zoom at which the view is exactly as wide as the app window. */
+const WINDOW_FILL_ZOOM =
+  1 + (DESKTOP_WIDTH / RECORD_SCALE / APP_WIDTH - 1) / DESKTOP_ZOOM_PER_APP_ZOOM;
+
+const centreOnAxis = ({ size, value, view }: { readonly size: number; readonly value: number; readonly view: number }) =>
+  view >= size ? size / 2 : clamp({ max: size - view / 2, min: view / 2, value });
+
+/**
+ * Keeps a view of the given zoom inside the app window, so the camera never
+ * shows the desktop beside the window while cutting off the app.
+ */
+export const centreInApp = ({ x, y, zoom }: CameraTarget) => {
+  const view = viewSize({ zoom });
+  return {
+    x: centreOnAxis({ size: APP_WIDTH, value: x, view: view.w }),
+    y: centreOnAxis({ size: APP_HEIGHT, value: y, view: view.h }),
   };
 };
 
@@ -61,16 +89,30 @@ const fmt = (value: number) => (Math.abs(value) < 1e-9 ? "0" : value.toFixed(4))
 /** The whole desktop. */
 export const wideTarget = (): CameraTarget => ({ x: APP_WIDTH / 2, y: APP_HEIGHT / 2, zoom: 1 });
 
+/** The app window filling the frame, edge to edge. */
+export const windowTarget = (): CameraTarget => ({
+  x: APP_WIDTH / 2,
+  y: APP_HEIGHT / 2,
+  zoom: WINDOW_FILL_ZOOM,
+});
+
 /**
  * A zoom that makes the element comfortably large without losing its
  * surroundings, centred on it but kept inside the app window.
  */
 export const followTarget = ({ box }: { readonly box: Box }): CameraTarget => {
-  const zoom = clamp({
+  const comfortable = clamp({
     max: FOLLOW_MAX_ZOOM,
     min: FOLLOW_MIN_ZOOM,
     value: Math.min((APP_WIDTH * 0.5) / (box.w + 60), (APP_HEIGHT * 0.5) / (box.h + 60)),
   });
+  // Never zoom past the point where the whole element (and a margin) still fits.
+  const fitDesktop = Math.min(
+    DESKTOP_WIDTH / RECORD_SCALE / (box.w + 2 * FOLLOW_MARGIN),
+    DESKTOP_HEIGHT / RECORD_SCALE / (box.h + 2 * FOLLOW_MARGIN)
+  );
+  const fits = 1 + (fitDesktop - 1) / DESKTOP_ZOOM_PER_APP_ZOOM;
+  const zoom = clamp({ max: comfortable, min: 1, value: fits });
   return { ...centreInApp({ x: box.x + box.w / 2, y: box.y + box.h / 2, zoom }), zoom };
 };
 
@@ -109,6 +151,9 @@ export const targetForStep = ({
   if (hint === "hold") {
     return previous;
   }
+  if (hint === "window") {
+    return windowTarget();
+  }
   if (hint === "follow") {
     return step.box === undefined ? previous : followTarget({ box: step.box });
   }
@@ -118,6 +163,42 @@ export const targetForStep = ({
       ? { x: previous.x, y: previous.y }
       : { x: step.box.x + step.box.w / 2, y: step.box.y + step.box.h / 2 });
   return { ...centreInApp({ ...at, zoom: hint.zoom }), zoom: hint.zoom };
+};
+
+/** The part of the app, in app pixels, that a target actually shows. */
+export const appViewOf = (target: CameraTarget): Box => {
+  const frame = toDesktopFrame(target);
+  const view = viewSize({ zoom: target.zoom });
+  const centreX = (frame.cx - CONTENT_X) / RECORD_SCALE;
+  const centreY = (frame.cy - CONTENT_Y) / RECORD_SCALE;
+  return { h: view.h, w: view.w, x: centreX - view.w / 2, y: centreY - view.h / 2 };
+};
+
+/**
+ * True when the camera can stay where it is: the element is already in shot
+ * with room around it, and the new framing wouldn't be much closer. Fewer,
+ * larger moves read as one continuous shot.
+ */
+const alreadyFramed = ({
+  box,
+  previous,
+  wanted,
+}: {
+  readonly box: Box | undefined;
+  readonly previous: CameraTarget;
+  readonly wanted: CameraTarget;
+}) => {
+  if (box === undefined || wanted === previous || wanted.zoom - previous.zoom > 0.15) {
+    return false;
+  }
+  const view = appViewOf(previous);
+  const margin = 24;
+  return (
+    box.x - margin >= view.x &&
+    box.y - margin >= view.y &&
+    box.x + box.w + margin <= view.x + view.w &&
+    box.y + box.h + margin <= view.y + view.h
+  );
 };
 
 /**
@@ -137,7 +218,11 @@ export const cameraKeysForTake = ({
     if (step.background === true) {
       continue;
     }
-    const target = targetForStep({ previous, step });
+    const wanted = targetForStep({ previous, step });
+    const target = alreadyFramed({ box: step.box, previous, wanted }) ? previous : wanted;
+    if (target === previous && keys.length > 1) {
+      continue;
+    }
     previous = target;
     const t = Math.max(warp.outStart, warp.toOut(step.start) - CAMERA_LEAD_SECONDS);
     keys.push({ t, target });
@@ -170,13 +255,17 @@ export const targetAt = ({
  * only part of the desktop.
  */
 export const toDesktopFrame = ({ x, y, zoom }: CameraTarget): DesktopFrame => {
-  const blend = smootherStep({ x: clamp({ max: 1, min: 0, value: (zoom - 1) / 0.35 }) });
+  // Fully on the point by the time the view is no wider than the window, so
+  // the framing centreInApp chose is the framing shown.
+  const blend = smootherStep({
+    x: clamp({ max: 1, min: 0, value: (zoom - 1) / (WINDOW_FILL_ZOOM - 1) }),
+  });
   const pointX = CONTENT_X + x * RECORD_SCALE;
   const pointY = CONTENT_Y + y * RECORD_SCALE;
   return {
     cx: DESKTOP_WIDTH / 2 + (pointX - DESKTOP_WIDTH / 2) * blend,
     cy: DESKTOP_HEIGHT / 2 + (pointY - DESKTOP_HEIGHT / 2) * blend,
-    zoom: 1 + (zoom - 1) * 1.55,
+    zoom: desktopZoom({ zoom }),
   };
 };
 

@@ -1,3 +1,4 @@
+import { stepId } from "./recorder.util.ts";
 import {
   ACTION_LEAD_SECONDS,
   ACTION_TAIL_SECONDS,
@@ -6,7 +7,7 @@ import {
   TERMINAL_WAIT_SPEED,
   TYPING_SPEED,
 } from "./demo.constant.ts";
-import type { Pace, StepLog, TakeLog } from "./demo.schema.ts";
+import type { Pace, StepLog, Take, TakeLog } from "./demo.schema.ts";
 
 /** A stretch of raw recording played at one speed. */
 export interface SpeedSegment {
@@ -215,4 +216,36 @@ export const layOutTakes = ({ takes }: { readonly takes: readonly TakeLog[] }) =
   }
   const end = warps.at(-1)?.outEnd ?? 0;
   return { end, warps };
+};
+
+/**
+ * A take's log with each step's `pace` and `camera` taken from the spec as it
+ * is now, matched by step id, so editing them in the spec and rendering again
+ * works without re-recording.
+ */
+export const withSpecDirections = ({
+  take,
+  takeLog,
+}: {
+  readonly take: Take;
+  readonly takeLog: TakeLog;
+}): TakeLog => {
+  const directions = new Map(
+    take.steps.map((step, index) => [stepId({ index, step }), step] as const)
+  );
+  return {
+    ...takeLog,
+    steps: takeLog.steps.map((logged) => {
+      const step = directions.get(logged.id);
+      if (step === undefined) {
+        return logged;
+      }
+      const { camera: _camera, pace: _pace, ...rest } = logged;
+      return {
+        ...rest,
+        ...(step.camera === undefined ? {} : { camera: step.camera }),
+        ...(step.pace === undefined ? {} : { pace: step.pace }),
+      };
+    }),
+  };
 };

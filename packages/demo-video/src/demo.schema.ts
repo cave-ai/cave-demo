@@ -23,6 +23,8 @@ export const CameraHintSchema = Schema.Union([
   Schema.Literal("follow"),
   /** Wherever the camera already is. */
   Schema.Literal("hold"),
+  /** The whole app window filling the frame: closer than wide, but nothing cut off. */
+  Schema.Literal("window"),
   /** A fixed zoom, on the step's element or on a point of the 1440 × 810 app window. */
   Schema.Struct({
     at: Schema.optional(PointSchema),

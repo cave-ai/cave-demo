@@ -6,7 +6,7 @@ import {
   PACE_SPEED,
 } from "./demo.constant.ts";
 import type { StepLog, TakeLog } from "./demo.schema.ts";
-import { layOutTakes, makeWarp, speedSegments, trimOf } from "./timeline.util.ts";
+import { layOutTakes, makeWarp, speedSegments, trimOf, withSpecDirections } from "./timeline.util.ts";
 
 const step = (
   fields: Partial<StepLog> & Pick<StepLog, "at" | "end" | "kind" | "start">
@@ -134,5 +134,32 @@ describe("layOutTakes", () => {
     const trim = trimOf({ take: take("a", 6) });
     expect(trim.trimStart).toBeCloseTo(0.2, 9);
     expect(trim.trimEnd).toBeCloseTo(5.8, 9);
+  });
+});
+
+describe("withSpecDirections", () => {
+  test("takes pace and camera from the spec, matched by step id", () => {
+    const takeLog = {
+      duration: 5,
+      file: "a.mp4",
+      steps: [
+        { at: 1, camera: { zoom: 1.6 }, end: 2, id: "apply", kind: "click", pace: "fast" as const, start: 1 },
+        { at: 3, end: 4, id: "wait-2", kind: "wait", start: 3 },
+      ],
+      take: "a",
+    };
+    const take = {
+      id: "a",
+      source: "browser" as const,
+      steps: [
+        { camera: "window" as const, id: "apply", kind: "click" as const, target: { text: "Apply" } },
+        { kind: "wait" as const, ms: 100, pace: "slow" as const },
+      ],
+      window: { app: "Cave", title: "Cave" },
+    };
+    const [apply, wait] = withSpecDirections({ take, takeLog }).steps;
+    expect(apply?.camera).toBe("window");
+    expect(apply?.pace).toBeUndefined();
+    expect(wait?.pace).toBe("slow");
   });
 });

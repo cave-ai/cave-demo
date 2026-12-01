@@ -94,9 +94,18 @@ Every step can also set:
 
 - `id`: a name for the step in the log.
 - `pace`: `slow`, `normal`, `fast` or `skip`.
-- `camera`: `wide`, `follow`, `hold`, or `{ "zoom": 1.4, "at": { "x": 700, "y": 300 } }` in app pixels.
+- `camera`: where the camera goes.
+  - `wide`: the whole desktop.
+  - `window`: the app window filling the frame.
+  - `follow`: the element the step acted on.
+  - `hold`: stay where it is.
+  - `{ "zoom": 1.4, "at": { "x": 700, "y": 300 } }`: a fixed zoom on a point, in app pixels.
 
 By default the camera follows clicks, typing and messages, and pulls out for page changes.
+
+`follow` never zooms past the point where the whole element, with a margin, still fits. A view smaller than the app window always stays inside it. If the next element is already well in shot, the camera holds instead of re-aiming. Prefer `window` to a fixed zoom: a fixed zoom can cut a panel mid-word.
+
+`render` and `song` read `pace` and `camera` from the spec as it is now, matched to the recording by step id. Changing them needs a re-render, not a re-record.
 
 A take has:
 

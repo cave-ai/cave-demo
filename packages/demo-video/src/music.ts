@@ -3,7 +3,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { CROSSFADE_SECONDS, END_CARD_SECONDS } from "./demo.constant.ts";
 import { readRecordingLog, readSpec, runCommand } from "./demo.io.ts";
 import { clipFades, clipRanges, songFilter } from "./music.util.ts";
-import { layOutTakes } from "./timeline.util.ts";
+import { layOutTakes, withSpecDirections } from "./timeline.util.ts";
 
 /** A media file's length in seconds, from ffprobe. */
 export const mediaDuration = ({ file }: { readonly file: string }) =>
@@ -93,7 +93,7 @@ export const cutClips = ({
     const log = yield* readRecordingLog({ file: logFile });
     const recorded = spec.takes.flatMap((take) => {
       const takeLog = log.takes.find((candidate) => candidate.take === take.id);
-      return takeLog === undefined ? [] : [{ take, takeLog }];
+      return takeLog === undefined ? [] : [{ take, takeLog: withSpecDirections({ take, takeLog }) }];
     });
     const { end, warps } = layOutTakes({ takes: recorded.map(({ takeLog }) => takeLog) });
     const ranges = clipRanges({
