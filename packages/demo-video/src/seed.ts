@@ -318,7 +318,8 @@ export const seedDemo = ({
 
 /**
  * Starts a take from a clean slate: the owner's docs deleted, the demo's
- * channel emptied, drafts and doc comment channels removed, and a fresh doc
+ * channel emptied, drafts, doc comment channels, tasks and secret projects
+ * removed (the local stack holds only demo data), and a fresh doc
  * made from the spec. Returns the new doc's id.
  */
 export const resetScene = ({
@@ -355,6 +356,12 @@ export const resetScene = ({
     yield* db("clearing doc comments", () =>
       database`delete from channels where id like 'chnl_doc_%'`
     );
+    yield* db("clearing tasks", async () => {
+      await database`delete from channels where id like 'chnl_task_%'`;
+      await database`delete from tasks`;
+      await database`delete from tribe_task_counters`;
+    });
+    yield* db("clearing secrets", () => database`delete from secret_projects`);
     const created = yield* owner.docs.create({
       payload: { content: docContent, title: spec.doc.title },
     });

@@ -1,0 +1,245 @@
+{
+  "id": "tasks",
+  "title": "Tasks with agents",
+  "cast": {
+    "kevin": {
+      "kind": "owner",
+      "name": "Kevin"
+    },
+    "maya": {
+      "kind": "member",
+      "name": "Maya"
+    },
+    "james": {
+      "kind": "member",
+      "name": "James"
+    },
+    "claude": {
+      "kind": "bot",
+      "name": "Claude Code",
+      "provider": "claude",
+      "mcpClient": "claude-code"
+    },
+    "gemini": {
+      "kind": "bot",
+      "name": "Gemini",
+      "provider": "gemini",
+      "mcpClient": "gemini-cli"
+    },
+    "codex": {
+      "kind": "bot",
+      "name": "Codex",
+      "provider": "codex",
+      "mcpClient": "codex-mcp-client"
+    }
+  },
+  "channel": "checkout",
+  "doc": {
+    "title": "Checkout runbook",
+    "content": "content/doc.md"
+  },
+  "endCard": {
+    "title": "Tasks with agents",
+    "subtitle": "getcave.ai"
+  },
+  "takes": [
+    {
+      "id": "work",
+      "source": "browser",
+      "visit": [
+        "/tribe/{tribe}/tasks"
+      ],
+      "start": "/tribe/{tribe}/chat/{channel}",
+      "window": {
+        "app": "Cave",
+        "title": "Cave — #checkout"
+      },
+      "steps": [
+        {
+          "kind": "say",
+          "as": "maya",
+          "text": "Checkout is throwing 500s on Safari since this morning. 12 tickets so far.",
+          "camera": "window"
+        },
+        {
+          "kind": "type",
+          "id": "ask-codex",
+          "into": {
+            "css": "[contenteditable=true]"
+          },
+          "text": "Codex, can you take this one?",
+          "camera": "window"
+        },
+        {
+          "kind": "click",
+          "target": {
+            "label": "Send message"
+          },
+          "pace": "fast",
+          "camera": "window"
+        },
+        {
+          "kind": "agent-call",
+          "id": "create-task",
+          "as": "codex",
+          "tool": "cave_create_task",
+          "save": "task",
+          "pace": "fast",
+          "args": {
+            "title": "Fix Safari checkout 500s",
+            "description": "Checkout returns 500 on Safari 18 since 9:40. Reported by support in #checkout.",
+            "status": "in_progress",
+            "priority": "urgent"
+          },
+          "camera": "window"
+        },
+        {
+          "kind": "agent-say",
+          "as": "codex",
+          "text": "On it. I made a task for it and will post progress there.",
+          "camera": "window"
+        },
+        {
+          "kind": "click",
+          "id": "tasks",
+          "target": {
+            "css": "nav[aria-label=\"Workspace navigation\"] a[href*=\"/tasks\"]"
+          },
+          "camera": "wide"
+        },
+        {
+          "kind": "wait",
+          "for": {
+            "text": "Fix Safari checkout 500s"
+          },
+          "ms": 600,
+          "pace": "fast"
+        },
+        {
+          "kind": "click",
+          "id": "open-task",
+          "target": {
+            "text": "Fix Safari checkout 500s"
+          },
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "for": {
+            "css": "h2",
+            "text": "Comments"
+          },
+          "ms": 500,
+          "pace": "fast"
+        },
+        {
+          "kind": "agent-call",
+          "id": "found-it",
+          "as": "codex",
+          "tool": "cave_comment_task",
+          "camera": "window",
+          "args": {
+            "taskId": "{saved.task.id}",
+            "content": "Found it: the new cookie banner sets `SameSite=None` without `Secure`, so Safari drops the session cookie at checkout."
+          }
+        },
+        {
+          "kind": "agent-call",
+          "id": "fixed",
+          "as": "codex",
+          "tool": "cave_comment_task",
+          "camera": "window",
+          "args": {
+            "taskId": "{saved.task.id}",
+            "content": "Fix is up in #512. Checkout passes on Safari 18, Chrome and Firefox."
+          }
+        },
+        {
+          "kind": "type",
+          "id": "reply",
+          "into": {
+            "css": "[contenteditable=true]",
+            "within": "[data-slot=\"rte-composer\"]:has([aria-label=\"Reply to thread\"])"
+          },
+          "text": "Looks good, shipping it."
+        },
+        {
+          "kind": "click",
+          "target": {
+            "label": "Reply to thread"
+          },
+          "pace": "fast"
+        },
+        {
+          "kind": "click",
+          "id": "status",
+          "target": {
+            "label": "Status"
+          },
+          "camera": "follow"
+        },
+        {
+          "kind": "click",
+          "id": "done",
+          "target": {
+            "css": "[role=option]",
+            "text": "DoneDone"
+          },
+          "pace": "slow"
+        },
+        {
+          "kind": "wait",
+          "ms": 900
+        },
+        {
+          "kind": "click",
+          "id": "open-chat",
+          "target": {
+            "text": "Open comments in Chat"
+          },
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "ms": 3000,
+          "camera": "window"
+        }
+      ]
+    }
+  ],
+  "release": {
+    "poster": 27.5,
+    "stills": [
+      {
+        "name": "chat",
+        "take": "work",
+        "step": 4,
+        "after": 1.5,
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "w": 1080,
+          "h": 360
+        }
+      },
+      {
+        "name": "task",
+        "take": "work",
+        "step": "fixed",
+        "after": 1
+      },
+      {
+        "name": "done",
+        "take": "work",
+        "step": "done",
+        "after": 1.2
+      },
+      {
+        "name": "chat-panel",
+        "take": "work",
+        "step": "open-chat",
+        "after": 2
+      }
+    ]
+  }
+}

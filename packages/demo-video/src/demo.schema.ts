@@ -87,12 +87,52 @@ export const AgentDraftStepSchema = Schema.Struct({
   content: Schema.optional(Schema.String),
   kind: Schema.Literal("agent-draft"),
   note: Schema.optional(Schema.String),
+  /**
+   * Answer a doc comment with this draft: the newest open comment whose text
+   * contains this, so the draft shows on that comment and applying it resolves it.
+   */
+  answers: Schema.optional(Schema.String),
+  /** Swap this text in the doc as it is now, for a one-line change. */
+  replaceText: Schema.optional(Schema.Struct({ find: Schema.String, with: Schema.String })),
   replaceSection: Schema.optional(
     Schema.Struct({ from: Schema.String, to: Schema.String, with: Schema.String })
   ),
   /** Revise this bot's open draft instead of proposing a new one. */
   revise: Schema.optional(Schema.Boolean),
   title: Schema.String,
+});
+
+/**
+ * A bot calls any Cave MCP tool, for the parts of the product the other steps
+ * don't cover (tasks, secrets…). String arguments can use `{channel}`, `{doc}`,
+ * `{tribe}`, `{saved.<name>.<field>}` for a result an earlier call saved, and
+ * `{secretEnv:<project>/<environment>}` for a secret environment's id.
+ */
+export const AgentCallStepSchema = Schema.Struct({
+  ...StepBase,
+  args: Schema.Record(Schema.String, Schema.Unknown),
+  as: Schema.String,
+  background: Schema.optional(Schema.Boolean),
+  /** Wait this long first, for a background call that should land mid-take. */
+  delayMs: Schema.optional(Schema.Number),
+  kind: Schema.Literal("agent-call"),
+  /** Keep the result under this name for later `{saved.<name>.<field>}` arguments. */
+  save: Schema.optional(Schema.String),
+  tool: Schema.String,
+});
+
+/**
+ * The viewer drags across a piece of text to select it, optionally then
+ * right-clicking it for the context menu.
+ */
+export const SelectStepSchema = Schema.Struct({
+  ...StepBase,
+  /** Right-click the selection afterwards. */
+  contextMenu: Schema.optional(Schema.Boolean),
+  /** The element the text is in, e.g. the doc editor. */
+  in: TargetSchema,
+  kind: Schema.Literal("select"),
+  text: Schema.String,
 });
 
 /** The viewer clicks an element, moving the cursor there first. */
@@ -159,7 +199,9 @@ export const StepSchema = Schema.Union([
   SayStepSchema,
   AgentSayStepSchema,
   AgentDraftStepSchema,
+  AgentCallStepSchema,
   ClickStepSchema,
+  SelectStepSchema,
   TypeStepSchema,
   OpenStepSchema,
   WaitStepSchema,
@@ -178,10 +220,15 @@ export const WindowSchema = Schema.Struct({
 export const TerminalSchema = Schema.Struct({
   /** agent-browser session showing the terminal page. */
   browserSession: Schema.String,
-  /** Command started in the tmux session before the take, e.g. the coding agent. */
+  /**
+   * Command started in the tmux session before the take, e.g. the coding
+   * agent. It can use `{channel}`, `{doc}` and `{tribe}`.
+   */
   command: Schema.optional(Schema.String),
   /** Working directory for `command`. */
   cwd: Schema.optional(Schema.String),
+  /** The terminal page's tab text, e.g. `zsh — ~/launch-notes`. Defaults to the window title. */
+  tab: Schema.optional(Schema.String),
   /** tmux session the terminal page shows. */
   tmux: Schema.String,
 });
@@ -203,6 +250,12 @@ export const TakeSchema = Schema.Struct({
   source: Schema.Literals(["browser", "terminal"]),
   /** App path opened before recording starts, e.g. `/tribe/cave/chat`. */
   start: Schema.optional(Schema.String),
+  /**
+   * App paths opened off camera before `start`. The app remembers the last
+   * page of each section, so visiting e.g. `/tribe/{tribe}/tasks` makes its
+   * nav link land on the list instead of a page from an earlier take.
+   */
+  visit: Schema.optional(Schema.Array(Schema.String)),
   steps: Schema.Array(StepSchema),
   /** For a `terminal` take: the tmux session it types into, and what to start there first. */
   terminal: Schema.optional(TerminalSchema),
@@ -221,12 +274,39 @@ export const CastMemberSchema = Schema.Struct({
 });
 export type CastMember = typeof CastMemberSchema.Type;
 
+/**
+ * A screenshot for the release page, taken from a take's raw recording (the
+ * real app, without the desktop frame) just after one of its steps.
+ */
+export const ReleaseStillSchema = Schema.Struct({
+  /** Seconds after the step ends; negative to take it before. */
+  after: Schema.optional(Schema.Number),
+  /** Part of the 1440 × 810 app window to keep, in CSS pixels; the whole window if left out. */
+  crop: Schema.optional(
+    Schema.Struct({ h: Schema.Number, w: Schema.Number, x: Schema.Number, y: Schema.Number })
+  ),
+  /** The file is `<spec id>-<name>.webp`. */
+  name: Schema.String,
+  /** The step's id, or its index in the take when it has none. */
+  step: Schema.Union([Schema.String, Schema.Number]),
+  take: Schema.String,
+});
+export type ReleaseStill = typeof ReleaseStillSchema.Type;
+
+/** What `demo release` writes for the release page: the poster frame and screenshots. */
+export const ReleaseSchema = Schema.Struct({
+  /** Seconds into the finished video for the poster. */
+  poster: Schema.Number,
+  stills: Schema.Array(ReleaseStillSchema),
+});
+
 export const DemoSpecSchema = Schema.Struct({
   cast: Schema.Record(Schema.String, CastMemberSchema),
   channel: Schema.String,
   doc: Schema.Struct({ content: Schema.String, title: Schema.String }),
   endCard: Schema.Struct({ subtitle: Schema.String, title: Schema.String }),
   id: Schema.String,
+  release: Schema.optional(ReleaseSchema),
   takes: Schema.Array(TakeSchema),
   title: Schema.String,
 });

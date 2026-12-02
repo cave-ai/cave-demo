@@ -31,6 +31,19 @@ export const findScript = ({ target }: { readonly target: TargetQuery }) => {
 export const boxScript = ({ target }: { readonly target: TargetQuery }) =>
   `(() => { const e = ${findScript({ target })}; if (!e) return null; const r = e.getBoundingClientRect(); if (r.width === 0 && r.height === 0) return null; return { h: r.height, w: r.width, x: r.x, y: r.y }; })()`;
 
+/**
+ * A page expression giving where a piece of text starts and ends inside the
+ * target (the points to drag between to select it) and its box, or null.
+ */
+export const textRangeScript = ({
+  target,
+  text,
+}: {
+  readonly target: TargetQuery;
+  readonly text: string;
+}) =>
+  `(() => { const root = ${findScript({ target })}; if (!root) return null; const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let node; while ((node = walk.nextNode())) { const i = node.textContent.indexOf(${JSON.stringify(text)}); if (i < 0) continue; const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + ${text.length}); const rects = [...range.getClientRects()]; const first = rects[0]; const last = rects.at(-1); const b = range.getBoundingClientRect(); if (!first || !last) return null; return { box: { h: b.height, w: b.width, x: b.x, y: b.y }, end: { x: last.right - 1, y: last.top + last.height / 2 }, start: { x: first.left + 1, y: first.top + first.height / 2 } }; } return null; })()`;
+
 /** A page expression that clicks the target directly (the fallback when a pointer click misses). */
 export const clickScript = ({ target }: { readonly target: TargetQuery }) =>
   `(() => { const e = ${findScript({ target })}; if (!e) return false; e.click(); return true; })()`;
@@ -73,8 +86,11 @@ export const beatAfter = ({ step }: { readonly step: Step }) => {
   if (step.kind === "say" || step.kind === "agent-say") {
     return Math.min(READ_MAX_MS, READ_BASE_MS + step.text.length * READ_PER_CHAR_MS);
   }
-  if (step.kind === "click" || step.kind === "type") {
+  if (step.kind === "click" || step.kind === "type" || step.kind === "select") {
     return 450;
+  }
+  if (step.kind === "agent-call") {
+    return step.background === true ? 0 : 1500;
   }
   return step.kind === "open" ? 2500 : 0;
 };

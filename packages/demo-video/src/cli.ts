@@ -7,6 +7,7 @@ import { readJsonFile, readSpec } from "./demo.io.ts";
 import { SeedStateSchema } from "./demo.schema.ts";
 import { cutClips, swapSong } from "./music.ts";
 import { recordDemo } from "./recorder.ts";
+import { makeRelease } from "./release.ts";
 import { renderDemo } from "./render.ts";
 import { resetScene, seedDemo, writeState } from "./seed.ts";
 
@@ -186,7 +187,7 @@ const recordCommand = Command.make(
           outDir: inSpecFolder({ file: flags.out, spec: flags.spec }),
           skipLive: flags.skipLive,
         },
-        scene: { dir, spec, state },
+        scene: { dir, saved: new Map(), spec, state },
         specFile: flags.spec,
       });
       yield* Console.log(`Wrote ${logFile}`);
@@ -268,6 +269,30 @@ const songCommand = Command.make(
     })
 ).pipe(Command.withDescription("Lay a song under the silent master, then cut the clips."));
 
+const releaseCommand = Command.make(
+  "release",
+  {
+    log: logFlag,
+    out: Flag.String("out").pipe(
+      Flag.withDefault("release"),
+      Flag.withDescription(
+        "Folder for the release page's files, relative to the spec's folder (e.g. the site's public/releases)."
+      )
+    ),
+    spec: specArgument,
+  },
+  (flags) =>
+    makeRelease({
+      logFile: inSpecFolder({ file: flags.log, spec: flags.spec }),
+      outDir: inSpecFolder({ file: flags.out, spec: flags.spec }),
+      specFile: flags.spec,
+    })
+).pipe(
+  Command.withDescription(
+    "Write the web video, poster, captions and screenshots for the release page."
+  )
+);
+
 const cli = Command.make("demo").pipe(
   Command.withDescription("Record and render Cave product demo videos from a spec."),
   Command.withSubcommands([
@@ -277,6 +302,7 @@ const cli = Command.make("demo").pipe(
     renderCommand,
     songCommand,
     clipsCommand,
+    releaseCommand,
   ])
 );
 

@@ -120,6 +120,7 @@ export const followTarget = ({ box }: { readonly box: Box }): CameraTarget => {
 export const defaultCameraHint = ({ kind }: { readonly kind: string }): CameraHint => {
   switch (kind) {
     case "click":
+    case "select":
     case "type":
     case "scroll":
     case "say":

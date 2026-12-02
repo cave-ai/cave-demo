@@ -53,7 +53,7 @@ export const defaultSpeed = ({ kind, pace }: { readonly kind: string; readonly p
 
 /** Steps whose moment of action plays at real speed: a click landing, a message arriving. */
 export const hasActionMoment = ({ kind }: { readonly kind: string }) =>
-  kind === "click" || kind === "say" || kind === "agent-say";
+  kind === "click" || kind === "select" || kind === "say" || kind === "agent-say";
 
 /**
  * The stretch each step owns (from the previous step's end to its own end)

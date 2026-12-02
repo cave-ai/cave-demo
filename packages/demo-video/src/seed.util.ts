@@ -69,7 +69,7 @@ export const fillTemplate = ({
 }: {
   readonly template: string;
   readonly values: Readonly<Record<string, string>>;
-}) => template.replaceAll(/\{(?<name>\w+)\}/gu, (match, name: string) => values[name] ?? match);
+}) => template.replaceAll(/\{(?<name>[\w.]+)\}/gu, (match, name: string) => values[name] ?? match);
 
 /** A doc's comment channel: `chnl_doc_` and the doc id without its `doc_` prefix. */
 export const docCommentChannelId = ({ docId }: { readonly docId: string }) =>

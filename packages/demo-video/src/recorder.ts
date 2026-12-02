@@ -11,12 +11,12 @@ import {
   Schema,
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { agentDraft, agentSay, say, waitForDraftBy } from "./agents.ts";
+import { agentCall, agentDraft, agentSay, say, waitForDraftBy } from "./agents.ts";
 import type { Scene } from "./agents.ts";
 import type { Browser } from "./browser.ts";
 import { makeBrowser } from "./browser.ts";
 import { mediaDuration } from "./music.ts";
-import { BoxSchema, RecordingLogSchema } from "./demo.schema.ts";
+import { BoxSchema, PointSchema, RecordingLogSchema } from "./demo.schema.ts";
 import type { Box, RecordingLog, Step, StepLog, Take, TakeLog } from "./demo.schema.ts";
 import {
   beatAfter,
@@ -26,6 +26,7 @@ import {
   scrollNeeded,
   secondsSince,
   stepId,
+  textRangeScript,
   typingChunks,
 } from "./recorder.util.ts";
 import type { TargetQuery } from "./recorder.util.ts";
@@ -169,6 +170,46 @@ const clickStep = ({
     return { at, box };
   });
 
+const TextRangeSchema = Schema.Struct({ box: BoxSchema, end: PointSchema, start: PointSchema });
+
+/** Drags across a piece of text to select it, then right-clicks it if asked. */
+const selectStep = ({
+  browser,
+  ptr,
+  step,
+}: {
+  readonly browser: Browser;
+  readonly ptr: Pointer;
+  readonly step: Extract<Step, { readonly kind: "select" }>;
+}) =>
+  Effect.gen(function* selectStepEffect() {
+    yield* ptr.reveal(step.in);
+    const range = yield* browser.evaluate(textRangeScript({ target: step.in, text: step.text })).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(TextRangeSchema)),
+      Effect.retry({ schedule: Schedule.spaced("250 millis"), times: 40 })
+    );
+    const at = yield* Clock.currentTimeMillis;
+    yield* ptr.glide(range.start);
+    yield* browser.run(["mouse", "down"]);
+    yield* browser.run([
+      "mouse",
+      "move",
+      String(range.end.x),
+      String(range.end.y),
+      "--duration",
+      "500",
+      "--steps",
+      "16",
+    ]);
+    yield* browser.run(["mouse", "up"]);
+    if (step.contextMenu === true) {
+      yield* sleep(350);
+      yield* browser.run(["mouse", "down", "right"]);
+      yield* browser.run(["mouse", "up", "right"]);
+    }
+    return { at, box: range.box };
+  });
+
 const typeStep = ({
   browser,
   ptr,
@@ -236,6 +277,7 @@ const terminalPromptStep = ({
   });
 
 const templateValues = (scene: Scene) => ({
+  ...Object.fromEntries(scene.saved),
   channel: scene.state.channelId,
   doc: scene.state.docId ?? "",
   tribe: scene.state.tribeSlug,
@@ -277,6 +319,15 @@ const runStep = ({
     case "agent-draft": {
       return agentDraft({ scene, step }).pipe(Effect.as({}));
     }
+    case "agent-call": {
+      return agentCall({ scene, step }).pipe(
+        Effect.andThen(Clock.currentTimeMillis),
+        Effect.map((at) => ({ at }))
+      );
+    }
+    case "select": {
+      return selectStep({ browser, ptr, step });
+    }
     case "click": {
       return clickStep({ browser, ptr, step });
     }
@@ -308,12 +359,25 @@ const runStep = ({
 };
 
 /** Starts the take's terminal command (the coding agent) fresh in its tmux session. */
-const prepareTerminal = ({ take }: { readonly take: Take }) =>
+const prepareTerminal = ({
+  browser,
+  scene,
+  take,
+}: {
+  readonly browser: Browser;
+  readonly scene: Scene;
+  readonly take: Take;
+}) =>
   Effect.gen(function* prepareTerminalEffect() {
     const { terminal } = take;
     if (terminal === undefined) {
       return;
     }
+    // The page outlives takes, so always set its tab, or it keeps the last take's.
+    const tab = terminal.tab ?? take.window.title;
+    yield* browser.evaluate(
+      `(() => { const el = document.querySelector(".tab"); if (el) el.textContent = ${JSON.stringify(tab)}; return true; })()`
+    );
     yield* tmux(["send-keys", "-t", terminal.tmux, "C-c"]);
     yield* sleep(400);
     yield* tmux(["send-keys", "-t", terminal.tmux, "C-c"]);
@@ -322,7 +386,8 @@ const prepareTerminal = ({ take }: { readonly take: Take }) =>
     yield* sleep(400);
     if (terminal.command !== undefined) {
       const cd = terminal.cwd === undefined ? "" : `cd ${JSON.stringify(terminal.cwd)} && `;
-      yield* tmux(["send-keys", "-t", terminal.tmux, `${cd}${terminal.command}`, "Enter"]);
+      const command = fillTemplate({ template: terminal.command, values: templateValues(scene) });
+      yield* tmux(["send-keys", "-t", terminal.tmux, `${cd}${command}`, "Enter"]);
       yield* sleep(5000);
     }
   });
@@ -340,6 +405,13 @@ const prepareBrowser = ({
   readonly take: Take;
 }) =>
   Effect.gen(function* prepareBrowserEffect() {
+    for (const path of take.visit ?? []) {
+      yield* openPage({
+        browser,
+        url: `${appUrl}${fillTemplate({ template: path, values: templateValues(scene) })}`,
+      });
+      yield* sleep(2500);
+    }
     if (take.start !== undefined) {
       yield* openPage({
         browser,
@@ -411,7 +483,7 @@ const recordTake = ({
     const browser = yield* makeBrowser({ session });
     const ptr = pointer(browser);
     if (take.source === "terminal") {
-      yield* prepareTerminal({ take });
+      yield* prepareTerminal({ browser, scene, take });
     }
     yield* prepareBrowser({ appUrl: options.appUrl, browser, scene, take });
     yield* warmUpRecording({ browser, file });

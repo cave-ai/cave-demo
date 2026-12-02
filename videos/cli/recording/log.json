@@ -1,0 +1,108 @@
+{
+  "recordedAt": "2026-12-02T12:36:30.508Z",
+  "spec": "../demo.json",
+  "takes": [
+    {
+      "duration": 17.661,
+      "file": "terminal.mp4",
+      "steps": [
+        {
+          "at": 0.054,
+          "end": 1.559,
+          "id": "agent-call-1",
+          "kind": "agent-call",
+          "start": 0.001,
+          "pace": "skip"
+        },
+        {
+          "at": 1.62,
+          "end": 3.121,
+          "id": "agent-call-2",
+          "kind": "agent-call",
+          "start": 1.559,
+          "pace": "skip"
+        },
+        {
+          "at": 4.4,
+          "end": 5.418,
+          "id": "list",
+          "kind": "terminal-prompt",
+          "start": 3.121
+        },
+        {
+          "at": 5.418,
+          "end": 6.919,
+          "id": "wait-4",
+          "kind": "wait",
+          "start": 5.418
+        },
+        {
+          "at": 9.48,
+          "end": 10.498,
+          "id": "create",
+          "kind": "terminal-prompt",
+          "start": 6.919
+        },
+        {
+          "at": 10.498,
+          "end": 11.698,
+          "id": "wait-6",
+          "kind": "wait",
+          "start": 10.498
+        },
+        {
+          "at": 14.946,
+          "end": 15.959,
+          "id": "send",
+          "kind": "terminal-prompt",
+          "start": 11.698
+        },
+        {
+          "at": 15.959,
+          "end": 17.462,
+          "id": "wait-8",
+          "kind": "wait",
+          "start": 15.959
+        }
+      ],
+      "take": "terminal"
+    },
+    {
+      "duration": 10.115,
+      "file": "app.mp4",
+      "steps": [
+        {
+          "at": 0,
+          "end": 2.202,
+          "id": "wait-1",
+          "kind": "wait",
+          "start": 0,
+          "camera": "window"
+        },
+        {
+          "at": 6.646,
+          "end": 7.316,
+          "id": "tasks",
+          "kind": "click",
+          "start": 2.203,
+          "box": {
+            "h": 36,
+            "w": 36,
+            "x": 5.5,
+            "y": 48
+          },
+          "camera": "window"
+        },
+        {
+          "at": 7.318,
+          "end": 9.83,
+          "id": "wait-3",
+          "kind": "wait",
+          "start": 7.318,
+          "camera": "window"
+        }
+      ],
+      "take": "app"
+    }
+  ]
+}

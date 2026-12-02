@@ -1,6 +1,8 @@
-import { Effect, FileSystem, Path, Schedule } from "effect";
+import { Effect, FileSystem, Path, Schedule, Schema } from "effect";
 import { mcpSession, publicApi } from "./cave.client.ts";
+import { fillArgs, placeholdersIn, savedValues, secretEnvRef } from "./agents.util.ts";
 import type {
+  AgentCallStepSchema,
   AgentDraftStepSchema,
   AgentSayStepSchema,
   DemoSpec,
@@ -12,10 +14,13 @@ import { docCommentChannelId, draftMessageId, replaceSection } from "./seed.util
 type SayStep = typeof SayStepSchema.Type;
 type AgentSayStep = typeof AgentSayStepSchema.Type;
 type AgentDraftStep = typeof AgentDraftStepSchema.Type;
+type AgentCallStep = typeof AgentCallStepSchema.Type;
 
 /** What scripted steps need: the spec, its folder, and the seed's tokens and doc. */
 export interface Scene {
   readonly dir: string;
+  /** Results `agent-call` steps saved, as `saved.<name>.<field>` values for later steps. */
+  readonly saved: Map<string, string>;
   readonly spec: DemoSpec;
   readonly state: SeedState;
 }
@@ -112,14 +117,19 @@ const draftContent = ({ scene, step }: { readonly scene: Scene; readonly step: A
     if (step.content !== undefined) {
       return yield* fs.readFileString(path.resolve(scene.dir, step.content));
     }
-    if (step.replaceSection === undefined) {
-      return yield* Effect.fail(
-        new Error(`Draft "${step.title}" needs content or replaceSection.`)
-      );
-    }
     const docId = yield* docIdOf(scene);
     const api = yield* publicApi({ apiUrl: scene.state.apiUrl, token: ownerToken(scene) ?? "" });
     const { content } = yield* api.docs.getContent({ params: { docId } });
+    if (step.replaceText !== undefined) {
+      return content.includes(step.replaceText.find)
+        ? content.replace(step.replaceText.find, step.replaceText.with)
+        : yield* Effect.fail(new Error(`The doc has no "${step.replaceText.find}" to replace.`));
+    }
+    if (step.replaceSection === undefined) {
+      return yield* Effect.fail(
+        new Error(`Draft "${step.title}" needs content, replaceText or replaceSection.`)
+      );
+    }
     const section = step.replaceSection;
     const replacement = yield* fs.readFileString(path.resolve(scene.dir, section.with));
     const revised = replaceSection({
@@ -132,6 +142,96 @@ const draftContent = ({ scene, step }: { readonly scene: Scene; readonly step: A
       revised ??
       (yield* Effect.fail(new Error(`The doc has no "${section.from}" section to revise.`)))
     );
+  });
+
+const DocCommentsSchema = Schema.Struct({
+  comments: Schema.Array(
+    Schema.Struct({ body: Schema.String, id: Schema.String, resolved: Schema.Boolean })
+  ),
+});
+
+/** The newest open doc comment containing this text, waiting up to a minute for it to be posted. */
+const openCommentWith = ({
+  docId,
+  mcp,
+  text,
+}: {
+  readonly docId: string;
+  readonly mcp: Effect.Success<ReturnType<typeof mcpSession>>;
+  readonly text: string;
+}) =>
+  mcp.callTool("cave_list_doc_comments", { docId }).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(DocCommentsSchema)),
+    Effect.flatMap(({ comments }) => {
+      const comment = comments.findLast((each) => !each.resolved && each.body.includes(text));
+      return comment === undefined
+        ? Effect.fail(new Error(`No open comment says "${text}".`))
+        : Effect.succeed(comment.id);
+    }),
+    Effect.retry({ schedule: Schedule.spaced("1 second"), times: 60 })
+  );
+
+const SecretProjectsSchema = Schema.Struct({
+  data: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+});
+
+/** A secret environment's id from its project and environment names. */
+const secretEnvironmentId = ({
+  environment,
+  mcp,
+  project,
+}: {
+  readonly environment: string;
+  readonly mcp: Effect.Success<ReturnType<typeof mcpSession>>;
+  readonly project: string;
+}) =>
+  Effect.gen(function* secretEnvironmentIdEffect() {
+    const projects = yield* mcp
+      .callTool("cave_list_secret_projects", {})
+      .pipe(Effect.flatMap(Schema.decodeUnknownEffect(SecretProjectsSchema)));
+    const projectId = projects.data.find((each) => each.name === project)?.id;
+    if (projectId === undefined) {
+      return yield* Effect.fail(new Error(`No secret project named "${project}".`));
+    }
+    const environments = yield* mcp
+      .callTool("cave_list_secret_environments", { projectId })
+      .pipe(Effect.flatMap(Schema.decodeUnknownEffect(SecretProjectsSchema)));
+    const environmentId = environments.data.find((each) => each.name === environment)?.id;
+    return (
+      environmentId ??
+      (yield* Effect.fail(new Error(`"${project}" has no "${environment}" environment.`)))
+    );
+  }).pipe(Effect.retry({ schedule: Schedule.spaced("1 second"), times: 30 }));
+
+/**
+ * A bot calls any Cave MCP tool. Placeholders in its arguments are filled
+ * first (see `AgentCallStepSchema`), and `save` keeps the result for later steps.
+ */
+export const agentCall = ({ scene, step }: { readonly scene: Scene; readonly step: AgentCallStep }) =>
+  Effect.gen(function* agentCallEffect() {
+    if (step.delayMs !== undefined) {
+      yield* Effect.sleep(`${step.delayMs} millis`);
+    }
+    const mcp = yield* mcpFor({ key: step.as, scene });
+    const values: Record<string, string> = {
+      channel: scene.state.channelId,
+      doc: scene.state.docId ?? "",
+      tribe: scene.state.tribeSlug,
+      ...Object.fromEntries(scene.saved),
+    };
+    for (const name of placeholdersIn({ args: step.args })) {
+      const ref = secretEnvRef({ name });
+      if (ref !== undefined) {
+        values[name] = yield* secretEnvironmentId({ ...ref, mcp });
+      }
+    }
+    const args = fillArgs({ args: step.args, values }) as Record<string, unknown>;
+    const result = yield* mcp.callTool(step.tool, args);
+    if (step.save !== undefined) {
+      for (const [key, value] of Object.entries(savedValues({ name: step.save, result }))) {
+        scene.saved.set(key, value);
+      }
+    }
   });
 
 /**
@@ -153,10 +253,15 @@ export const agentDraft = ({
     const content = yield* draftContent({ scene, step });
     const existing = step.revise === true ? yield* draftBy({ key: step.as, scene }) : undefined;
     const mcp = yield* mcpFor({ key: step.as, scene });
+    const commentId =
+      step.answers === undefined
+        ? undefined
+        : yield* openCommentWith({ docId, mcp, text: step.answers });
     yield* mcp.callTool("cave_propose_doc_draft", {
       content,
       docId,
       title: step.title,
+      ...(commentId === undefined ? {} : { commentId }),
       ...(step.note === undefined ? {} : { note: step.note }),
       ...(existing === undefined ? {} : { draftId: existing.id }),
     });

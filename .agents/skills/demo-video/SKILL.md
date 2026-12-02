@@ -1,6 +1,6 @@
 ---
 name: demo-video
-description: Use this skill to make, re-record, re-edit or re-score a Cave product demo video, the macOS screen-recording style with a following camera, like `videos/docs-review`. Triggers on phrases like "make a demo video of X", "record a launch video", "re-record the docs review demo", "change the song", "the video flickers", "make the camera calmer", or any work under `videos/` or `packages/demo-video`. Do NOT use for slides; those are the open-slide skills.
+description: Use this skill to make, re-record, re-edit or re-score a Cave product demo video, the macOS screen-recording style with a following camera, like `videos/docs-review`, and to publish it on the site's releases page. Triggers on phrases like "make a demo video of X", "record a launch video", "add a release", "re-record the docs review demo", "change the song", "the video flickers", "make the camera calmer", or any work under `videos/` or `packages/demo-video`. Do NOT use for slides; those are the open-slide skills.
 ---
 
 # Make a Cave demo video
@@ -39,6 +39,7 @@ bun src/cli.ts render ../../videos/<name>/demo.json
 | Change pace or camera | Edit `pace` or `camera` on steps in `demo.json`, then `render`, then `song`. No stack needed. |
 | Fix how a take looks or what happens in it | Start the stack, `seed`, then `record --take <id>`, then `render` and `song`. |
 | A new feature demo | The full workflow below. |
+| Put a demo on the releases page | Step 10 below. |
 
 ## Full workflow for a new demo
 
@@ -49,7 +50,7 @@ bun src/cli.ts render ../../videos/<name>/demo.json
    - End on the finished result.
 
    Aim for 45 to 65 seconds. No captions or chapter text: the product should tell the story.
-2. **Copy `videos/docs-review`** to `videos/<name>/`. Delete its `recording/`, `master/`, `clips/` and video. Keep `stack/`, `assets/`, `music/` and `.gitignore`.
+2. **Copy the closest video folder** (`tasks`, `secrets`, `comments`, `cli` or `docs-review`) to `videos/<name>/`. Delete its `recording/`, `master/`, `clips/` and video. Link `assets` and `music/cave-loop.m4a` to docs-review's rather than copying them, and keep `.gitignore`. The stack scripts live in `videos/docs-review/stack`.
 3. **Write `demo.json`.**
    - Give each cast member a `kind`. Each bot needs its `provider` (`claude`, `gemini`, `codex`) for the logo, and its `mcpClient` for the badge.
    - Split the story into takes by window: a browser take for each continuous stretch in the app, and a terminal take for a live coding agent.
@@ -57,6 +58,9 @@ bun src/cli.ts render ../../videos/<name>/demo.json
    - Set `camera: "wide"` on navigation.
    - Use `camera: "window"` to bring the whole app close (for a moment that spans panels, such as a thread beside a doc). Avoid fixed zooms: they cut panels mid-word. `follow` already sizes the shot so the element fits whole.
    - Put the drafts' text in `content/`.
+   - For product areas without their own step (tasks, secrets…), use `agent-call` with the MCP tool, and `save` to reuse an id later (`{saved.task.id}`).
+   - Add `visit` on a browser take whose story clicks a section's nav link, so it lands on the list and not on a page from an earlier take.
+   - Look at the app before you script it: take screenshots, list `aria-label`s with `agent-browser snapshot -i`, and read each control's `textContent`. A control's text often includes its icon's name (a menu item reads `CommentComment`, a project `Foldercheckout`).
 4. **Start the stack.** Run `stack/start-cave.sh` with `CAVE_REPO` pointing at a cave-monorepo checkout. Sign the owner in through the local GitHub emulator in the `kevin` agent-browser session, then run `stack/start-helpers.sh`. Set agent-browser to a 1440 × 810 viewport at 2× scale:
 
    ```bash
@@ -85,7 +89,12 @@ bun src/cli.ts render ../../videos/<name>/demo.json
 
    Also look at frames at every zoom-in (1 fps contact sheets of each half). Text cut off at the frame's edge means a step needs `camera: "window"` or `"hold"`.
 9. **Score it.** `song <spec> music/<song>`. Only commit music you have the rights to use; `videos/docs-review/music/generate.py` makes an original loop.
-10. **Write the README** for the folder (copy docs-review's and change the story, the clips table and the lengths). Then commit. To share, publish a page with the video as an artifact (encode for the web with `-crf 24`).
+10. **Publish it on the releases page** (getcave.ai/releases, in cave-monorepo's `client/site`).
+    - Add a `release` section to the spec: a poster time and 3 or 4 stills, each just after a step that shows one thing the feature makes possible. Crop stills whose content sits in a corner (see the package README).
+    - Run `release <spec> --out <cave-monorepo>/client/site/public/releases`, then look at every screenshot and the poster. Move a still with `after` if it caught a crossfade, a menu closing or the wrong step.
+    - Add an entry to `client/site/src/lib/releases.ts`, newest first: a title, a two-sentence summary of the story, tags, one feature per still (a short title, one sentence, and alt text that says what the screenshot shows), and two or three smaller changes under `alsoNew` that really shipped (check `git log`).
+    - Run `bun run --cwd client/site check` and `build`, preview `/releases`, and open a pull request.
+11. **Write the README** for the folder (copy a similar video's and change the story and the lengths). Then commit.
 
 ## Gotchas from recording Cave
 
@@ -98,3 +107,8 @@ bun src/cli.ts render ../../videos/<name>/demo.json
 - **Live takes:** the live Claude Code take is worded differently every time. Keep a `fallback` so `--skip-live` still tells the same story.
 - **Restarts:** the machine running the stack can restart. Rerun the stack scripts with their output redirected to a file, or the agent-browser daemon holds the pipe open.
 - **Secrets:** never commit `.demo/state.json`, browser state files, or any token.
+- **Stale browser:** after a seed creates a channel, a long-running `kevin` session can still show "Join #channel". Close it and reopen it with `--state stack/kevin-state.json` before recording. Also check that `innerWidth × innerHeight` is 1440 × 810; the window can drift.
+- **Daily tips:** turn off "Show a daily tip" in Settings → Appearance for the owner, or the tip card covers the bottom right of every take.
+- **Claude Code in tmux:** run `tmux set -g focus-events on` (the helper script does), or Claude Code prints a tmux warning under its spinner. Its end of turn reads `✻ <verb> for 18s · done 12:32 PM`; match `✻ .* · done [0-9]`. Allow the shell commands it needs with `--allowedTools`, or it stops at a permission prompt off camera.
+- **Live takes that change files:** restore them in the take's `terminal.command` (for example `cp ~/.demo-env.local .env.local && clear && claude …`), so each take starts the same.
+- **After a restart:** the terminal page's `node_modules` and the tmux server are gone. `start-helpers.sh` reinstalls the first; reload the `term` session's page to start tmux.
