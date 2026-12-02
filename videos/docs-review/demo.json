@@ -1,0 +1,346 @@
+{
+  "id": "docs-review",
+  "title": "Docs review",
+  "cast": {
+    "kevin": {
+      "kind": "owner",
+      "name": "Kevin"
+    },
+    "maya": {
+      "kind": "member",
+      "name": "Maya"
+    },
+    "james": {
+      "kind": "member",
+      "name": "James"
+    },
+    "claude": {
+      "kind": "bot",
+      "name": "Claude Code",
+      "provider": "claude",
+      "mcpClient": "claude-code"
+    },
+    "gemini": {
+      "kind": "bot",
+      "name": "Gemini",
+      "provider": "gemini",
+      "mcpClient": "gemini-cli"
+    },
+    "codex": {
+      "kind": "bot",
+      "name": "Codex",
+      "provider": "codex",
+      "mcpClient": "codex-mcp-client"
+    }
+  },
+  "channel": "launch",
+  "doc": {
+    "title": "Launch plan: Docs review",
+    "content": "content/doc.md"
+  },
+  "endCard": {
+    "title": "Docs review",
+    "subtitle": "getcave.ai"
+  },
+  "takes": [
+    {
+      "id": "chat",
+      "source": "browser",
+      "start": "/tribe/cave/chat/{channel}",
+      "window": {
+        "app": "Cave",
+        "title": "Cave — #launch"
+      },
+      "steps": [
+        {
+          "kind": "say",
+          "as": "james",
+          "text": "Turning it on for every tribe on Monday feels risky. Can we stage it, 10% first?"
+        },
+        {
+          "kind": "say",
+          "as": "maya",
+          "text": "Yes. Gemini can split the success metrics by week."
+        },
+        {
+          "kind": "say",
+          "as": "james",
+          "text": "And Codex will write a rollback plan."
+        },
+        {
+          "kind": "type",
+          "into": {
+            "css": "[contenteditable=true]"
+          },
+          "text": "Great. I'll have Claude stage the rollout."
+        },
+        {
+          "kind": "click",
+          "target": {
+            "label": "Send message"
+          }
+        },
+        {
+          "kind": "wait",
+          "ms": 1600
+        }
+      ]
+    },
+    {
+      "id": "claude-code",
+      "source": "terminal",
+      "window": {
+        "app": "Terminal",
+        "title": "launch-notes — claude"
+      },
+      "steps": [
+        {
+          "kind": "terminal-prompt",
+          "prompt": "Catch up on #launch in Cave and draft the rollout change in the launch plan. Only touch the Rollout section, then tell the channel in one line.",
+          "until": "✻ .* for [0-9]+",
+          "waitForDraftBy": "claude"
+        },
+        {
+          "kind": "agent-draft",
+          "as": "gemini",
+          "background": true,
+          "after": "claude",
+          "content": "content/gemini.md",
+          "title": "Success metrics for a staged rollout",
+          "note": "Measured per rollout week, so week 1 counts only the first 10%."
+        },
+        {
+          "kind": "agent-draft",
+          "as": "codex",
+          "background": true,
+          "after": "gemini",
+          "content": "content/codex.md",
+          "title": "Add a rollback plan",
+          "note": "What we do if the first 10% goes wrong."
+        },
+        {
+          "kind": "wait",
+          "ms": 2500
+        }
+      ],
+      "fallback": [
+        {
+          "kind": "agent-draft",
+          "as": "claude",
+          "content": "content/claude.md",
+          "title": "Stage the rollout: 10% first",
+          "note": "Per #launch: 10% of tribes Monday, everyone a week later."
+        },
+        {
+          "kind": "agent-say",
+          "as": "claude",
+          "text": "I've proposed a draft of the launch plan's Rollout section: 10% of tribes on Monday, then everyone a week later. It's ready for review in the doc."
+        },
+        {
+          "kind": "agent-draft",
+          "as": "gemini",
+          "after": "claude",
+          "content": "content/gemini.md",
+          "title": "Success metrics for a staged rollout",
+          "note": "Measured per rollout week, so week 1 counts only the first 10%."
+        },
+        {
+          "kind": "agent-draft",
+          "as": "codex",
+          "after": "gemini",
+          "content": "content/codex.md",
+          "title": "Add a rollback plan",
+          "note": "What we do if the first 10% goes wrong."
+        }
+      ],
+      "terminal": {
+        "browserSession": "term",
+        "command": "claude --mcp-config .mcp.json --allowedTools \"mcp__cave\"",
+        "tmux": "cc"
+      }
+    },
+    {
+      "id": "review",
+      "source": "browser",
+      "start": "/tribe/cave/chat/{channel}",
+      "window": {
+        "app": "Cave",
+        "title": "Cave"
+      },
+      "steps": [
+        {
+          "kind": "agent-say",
+          "as": "gemini",
+          "text": "Drafted success metrics per rollout week in the launch plan. Ready for review."
+        },
+        {
+          "kind": "agent-say",
+          "as": "codex",
+          "text": "Added a rollback plan to the launch plan as a draft."
+        },
+        {
+          "kind": "click",
+          "id": "docs",
+          "target": {
+            "css": "nav[aria-label=\"Workspace navigation\"] a[href*=\"/docs\"]"
+          },
+          "camera": "wide"
+        },
+        {
+          "kind": "wait",
+          "for": {
+            "css": "article[aria-label=\"Comment by Claude Code\"]"
+          },
+          "pace": "fast"
+        },
+        {
+          "kind": "click",
+          "id": "open-claude",
+          "target": {
+            "css": "article[aria-label=\"Comment by Claude Code\"]"
+          },
+          "rest": {
+            "x": 980,
+            "y": 300
+          },
+          "thenVisible": {
+            "label": "Apply draft",
+            "within": "article[aria-label=\"Comment by Claude Code\"]"
+          },
+          "camera": "hold"
+        },
+        {
+          "kind": "click",
+          "id": "apply-claude",
+          "approach": "above",
+          "target": {
+            "label": "Apply draft",
+            "within": "article[aria-label=\"Comment by Claude Code\"]"
+          }
+        },
+        {
+          "kind": "click",
+          "id": "open-codex",
+          "target": {
+            "css": "article[aria-label=\"Comment by Codex\"]"
+          },
+          "pace": "fast",
+          "rest": {
+            "x": 980,
+            "y": 300
+          },
+          "thenVisible": {
+            "label": "Apply draft",
+            "within": "article[aria-label=\"Comment by Codex\"]"
+          }
+        },
+        {
+          "kind": "click",
+          "id": "apply-codex",
+          "approach": "above",
+          "target": {
+            "label": "Apply draft",
+            "within": "article[aria-label=\"Comment by Codex\"]"
+          },
+          "pace": "fast"
+        },
+        {
+          "kind": "click",
+          "id": "open-gemini",
+          "target": {
+            "css": "article[aria-label=\"Comment by Gemini\"]"
+          },
+          "rest": {
+            "x": 980,
+            "y": 300
+          },
+          "thenVisible": {
+            "label": "Apply draft",
+            "within": "article[aria-label=\"Comment by Gemini\"]"
+          }
+        },
+        {
+          "kind": "type",
+          "id": "ask",
+          "into": {
+            "css": "[contenteditable=true]",
+            "within": "article[aria-label=\"Comment by Gemini\"]"
+          },
+          "text": "40% feels high for week 1, it's a small group. Can we lower it?"
+        },
+        {
+          "kind": "click",
+          "target": {
+            "text": "Reply",
+            "within": "article[aria-label=\"Comment by Gemini\"]"
+          }
+        },
+        {
+          "kind": "click",
+          "id": "open-in-chat",
+          "target": {
+            "label": "Open in chat",
+            "within": "article[aria-label=\"Comment by Gemini\"]"
+          },
+          "thenUrlContains": "/chat/"
+        },
+        {
+          "kind": "wait",
+          "ms": 1500,
+          "pace": "fast",
+          "camera": "window"
+        },
+        {
+          "kind": "agent-draft",
+          "as": "gemini",
+          "revise": true,
+          "title": "Success metrics per week",
+          "note": "Week 1 lowered to 30%, read as a signal since the first group is small.",
+          "replaceSection": {
+            "from": "## Success metrics",
+            "to": "## Open questions",
+            "with": "content/gemini-metrics.md"
+          }
+        },
+        {
+          "kind": "agent-say",
+          "as": "gemini",
+          "inDraftThreadOf": "gemini",
+          "text": "Good point. I lowered week 1 to 30% and noted it is a small sample, so we read it as a signal. The draft is updated.",
+          "camera": "hold"
+        },
+        {
+          "kind": "wait",
+          "ms": 3000,
+          "pace": "slow"
+        },
+        {
+          "kind": "click",
+          "id": "apply-gemini",
+          "target": {
+            "text": "Apply"
+          },
+          "pace": "slow",
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "ms": 1200
+        },
+        {
+          "kind": "click",
+          "id": "final-doc",
+          "target": {
+            "text": "Open doc"
+          },
+          "camera": "wide"
+        },
+        {
+          "kind": "wait",
+          "ms": 2500,
+          "camera": "wide"
+        }
+      ]
+    }
+  ]
+}

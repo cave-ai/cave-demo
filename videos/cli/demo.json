@@ -1,0 +1,191 @@
+{
+  "id": "cli",
+  "title": "Cave CLI",
+  "cast": {
+    "kevin": {
+      "kind": "owner",
+      "name": "Kevin"
+    },
+    "maya": {
+      "kind": "member",
+      "name": "Maya"
+    },
+    "james": {
+      "kind": "member",
+      "name": "James"
+    },
+    "claude": {
+      "kind": "bot",
+      "name": "Claude Code",
+      "provider": "claude",
+      "mcpClient": "claude-code"
+    },
+    "gemini": {
+      "kind": "bot",
+      "name": "Gemini",
+      "provider": "gemini",
+      "mcpClient": "gemini-cli"
+    },
+    "codex": {
+      "kind": "bot",
+      "name": "Codex",
+      "provider": "codex",
+      "mcpClient": "codex-mcp-client"
+    }
+  },
+  "channel": "checkout",
+  "doc": {
+    "title": "Checkout runbook",
+    "content": "content/doc.md"
+  },
+  "endCard": {
+    "title": "Cave from the terminal",
+    "subtitle": "getcave.ai"
+  },
+  "takes": [
+    {
+      "id": "terminal",
+      "source": "terminal",
+      "window": {
+        "app": "Terminal",
+        "title": "launch-notes — zsh"
+      },
+      "terminal": {
+        "browserSession": "term",
+        "tmux": "cc",
+        "tab": "zsh — ~/launch-notes",
+        "command": "export PATH=~/bin:$PATH CHECKOUT={channel} && cd ~/launch-notes && PS1=\"$ \" && clear"
+      },
+      "steps": [
+        {
+          "kind": "agent-call",
+          "as": "kevin",
+          "tool": "cave_create_task",
+          "args": {
+            "title": "Fix Safari checkout 500s",
+            "status": "in_progress",
+            "priority": "urgent"
+          },
+          "pace": "skip",
+          "camera": "window"
+        },
+        {
+          "kind": "agent-call",
+          "as": "kevin",
+          "tool": "cave_create_task",
+          "args": {
+            "title": "Add Apple Pay to checkout v2",
+            "status": "open",
+            "priority": "medium"
+          },
+          "pace": "skip",
+          "camera": "window"
+        },
+        {
+          "kind": "terminal-prompt",
+          "id": "list",
+          "prompt": "cave task list --format pretty",
+          "until": "^\\$\\s*$",
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "ms": 1500,
+          "camera": "window"
+        },
+        {
+          "kind": "terminal-prompt",
+          "id": "create",
+          "prompt": "cave task create \"Rotate the Stripe webhook secret\" --priority high --format pretty",
+          "until": "^\\$\\s*$",
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "ms": 1200,
+          "camera": "window"
+        },
+        {
+          "kind": "terminal-prompt",
+          "id": "send",
+          "prompt": "cave chat send-message $CHECKOUT \"Rotating the Stripe webhook secret now, tracking it in Cave.\" --format pretty",
+          "until": "^\\$\\s*$",
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "ms": 1500,
+          "camera": "window"
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "source": "browser",
+      "visit": [
+        "/tribe/{tribe}/tasks"
+      ],
+      "start": "/tribe/{tribe}/chat/{channel}",
+      "window": {
+        "app": "Cave",
+        "title": "Cave — #checkout"
+      },
+      "steps": [
+        {
+          "kind": "wait",
+          "ms": 2200,
+          "camera": "window"
+        },
+        {
+          "kind": "click",
+          "id": "tasks",
+          "target": {
+            "css": "nav[aria-label=\"Workspace navigation\"] a[href*=\"/tasks\"]"
+          },
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "for": {
+            "text": "Rotate the Stripe webhook secret"
+          },
+          "ms": 2500,
+          "camera": "window"
+        }
+      ]
+    }
+  ],
+  "release": {
+    "poster": 7,
+    "stills": [
+      {
+        "name": "terminal",
+        "take": "terminal",
+        "step": "send",
+        "after": 1
+      },
+      {
+        "name": "chat",
+        "take": "app",
+        "step": 0,
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "w": 1080,
+          "h": 360
+        }
+      },
+      {
+        "name": "tasks",
+        "take": "app",
+        "step": 2,
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "w": 1080,
+          "h": 360
+        }
+      }
+    ]
+  }
+}

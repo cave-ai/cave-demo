@@ -1,0 +1,134 @@
+{
+  "recordedAt": "2026-12-02T12:24:38.471Z",
+  "spec": "../demo.json",
+  "takes": [
+    {
+      "duration": 24.06,
+      "file": "review.mp4",
+      "steps": [
+        {
+          "at": 0.001,
+          "end": 1.206,
+          "id": "wait-1",
+          "kind": "wait",
+          "start": 0.001,
+          "camera": "window"
+        },
+        {
+          "at": 1.228,
+          "end": 3.996,
+          "id": "select",
+          "kind": "select",
+          "start": 1.207,
+          "box": {
+            "h": 20.5,
+            "w": 61.3515625,
+            "x": 622.1171875,
+            "y": 299.09375
+          },
+          "pace": "slow"
+        },
+        {
+          "at": 5.227,
+          "end": 5.732,
+          "id": "comment-menu",
+          "kind": "click",
+          "start": 3.996,
+          "box": {
+            "h": 32,
+            "w": 214,
+            "x": 682,
+            "y": 316
+          }
+        },
+        {
+          "at": 7.44,
+          "end": 9.878,
+          "id": "comment",
+          "kind": "type",
+          "start": 5.736,
+          "box": {
+            "h": 32,
+            "w": 237,
+            "x": 1157,
+            "y": 329.09375
+          }
+        },
+        {
+          "at": 10.985,
+          "end": 11.461,
+          "id": "post",
+          "kind": "click",
+          "start": 9.881,
+          "box": {
+            "h": 32,
+            "w": 90.65625,
+            "x": 1312.34375,
+            "y": 422.09375
+          }
+        },
+        {
+          "at": 11.462,
+          "end": 11.634,
+          "id": "gemini-draft",
+          "kind": "agent-draft",
+          "start": 11.462,
+          "pace": "fast"
+        },
+        {
+          "at": 11.634,
+          "end": 12.323,
+          "id": "wait-7",
+          "kind": "wait",
+          "start": 11.634,
+          "pace": "fast"
+        },
+        {
+          "at": 13.613,
+          "end": 16.267,
+          "id": "open-draft",
+          "kind": "click",
+          "start": 12.323,
+          "box": {
+            "h": 42,
+            "w": 281,
+            "x": 1135,
+            "y": 295.59375
+          },
+          "camera": "window"
+        },
+        {
+          "at": 16.268,
+          "end": 18.069,
+          "id": "wait-9",
+          "kind": "wait",
+          "start": 16.268,
+          "camera": "window"
+        },
+        {
+          "at": 20.327,
+          "end": 20.824,
+          "id": "apply",
+          "kind": "click",
+          "start": 18.069,
+          "box": {
+            "h": 32,
+            "w": 32,
+            "x": 1339,
+            "y": 300.59375
+          },
+          "pace": "slow"
+        },
+        {
+          "at": 20.825,
+          "end": 23.827,
+          "id": "wait-11",
+          "kind": "wait",
+          "start": 20.825,
+          "camera": "window"
+        }
+      ],
+      "take": "review"
+    }
+  ]
+}

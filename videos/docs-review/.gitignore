@@ -1,0 +1,6 @@
+# Local tokens written by `demo seed`; never commit them.
+.demo/
+# Render scratch files
+master/.render/
+# Browser sign-in state
+stack/*-state.json

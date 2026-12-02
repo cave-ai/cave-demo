@@ -1,0 +1,190 @@
+{
+  "id": "comments",
+  "title": "Comment to draft",
+  "cast": {
+    "kevin": {
+      "kind": "owner",
+      "name": "Kevin"
+    },
+    "maya": {
+      "kind": "member",
+      "name": "Maya"
+    },
+    "james": {
+      "kind": "member",
+      "name": "James"
+    },
+    "claude": {
+      "kind": "bot",
+      "name": "Claude Code",
+      "provider": "claude",
+      "mcpClient": "claude-code"
+    },
+    "gemini": {
+      "kind": "bot",
+      "name": "Gemini",
+      "provider": "gemini",
+      "mcpClient": "gemini-cli"
+    },
+    "codex": {
+      "kind": "bot",
+      "name": "Codex",
+      "provider": "codex",
+      "mcpClient": "codex-mcp-client"
+    }
+  },
+  "channel": "checkout",
+  "doc": {
+    "title": "Release plan: Checkout v2",
+    "content": "content/doc.md"
+  },
+  "endCard": {
+    "title": "Comment to draft",
+    "subtitle": "getcave.ai"
+  },
+  "takes": [
+    {
+      "id": "review",
+      "source": "browser",
+      "start": "/tribe/{tribe}/docs/{doc}",
+      "window": {
+        "app": "Cave",
+        "title": "Cave — Release plan: Checkout v2"
+      },
+      "steps": [
+        {
+          "kind": "wait",
+          "ms": 1200,
+          "camera": "window"
+        },
+        {
+          "kind": "select",
+          "id": "select",
+          "in": {
+            "css": "[contenteditable=true]"
+          },
+          "text": "Monday",
+          "contextMenu": true,
+          "pace": "slow"
+        },
+        {
+          "kind": "click",
+          "id": "comment-menu",
+          "target": {
+            "css": "[role=menuitem]",
+            "text": "CommentComment"
+          },
+          "camera": "hold"
+        },
+        {
+          "kind": "type",
+          "id": "comment",
+          "into": {
+            "css": "[contenteditable=true]",
+            "within": "article[aria-label=\"New comment\"]"
+          },
+          "text": "Gemini, can we start this on Tuesday? Monday is the release freeze.",
+          "camera": "window"
+        },
+        {
+          "kind": "click",
+          "id": "post",
+          "target": {
+            "text": "Comment",
+            "within": "article[aria-label=\"New comment\"]"
+          },
+          "camera": "window"
+        },
+        {
+          "kind": "agent-draft",
+          "id": "gemini-draft",
+          "as": "gemini",
+          "answers": "release freeze",
+          "title": "Start stage 1 on Tuesday",
+          "note": "Moved stage 1 to Tuesday, after the release freeze.",
+          "replaceText": {
+            "find": "Stage 1 (Monday)",
+            "with": "Stage 1 (Tuesday)"
+          },
+          "pace": "fast",
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "for": {
+            "css": "article[aria-label=\"Comment by Gemini\"]"
+          },
+          "ms": 600,
+          "pace": "fast",
+          "camera": "window"
+        },
+        {
+          "kind": "click",
+          "id": "open-draft",
+          "target": {
+            "css": "article[aria-label=\"Comment by Gemini\"]"
+          },
+          "rest": {
+            "x": 980,
+            "y": 300
+          },
+          "thenVisible": {
+            "label": "Apply draft",
+            "within": "article[aria-label=\"Comment by Gemini\"]"
+          },
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "ms": 1800,
+          "camera": "window"
+        },
+        {
+          "kind": "click",
+          "id": "apply",
+          "approach": "above",
+          "target": {
+            "label": "Apply draft",
+            "within": "article[aria-label=\"Comment by Gemini\"]"
+          },
+          "pace": "slow",
+          "camera": "window"
+        },
+        {
+          "kind": "wait",
+          "ms": 3000,
+          "camera": "window"
+        }
+      ]
+    }
+  ],
+  "release": {
+    "poster": 13,
+    "stills": [
+      {
+        "name": "select",
+        "take": "review",
+        "step": "select",
+        "after": 0.6
+      },
+      {
+        "name": "comment",
+        "take": "review",
+        "step": "comment",
+        "after": 0.5
+      },
+      {
+        "name": "draft",
+        "take": "review",
+        "step": "open-draft",
+        "after": 1.5
+      },
+      {
+        "name": "applied",
+        "take": "review",
+        "step": "apply",
+        "after": 2
+      }
+    ]
+  }
+}

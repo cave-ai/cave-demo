@@ -1,0 +1,23 @@
+{
+  "name": "@cave-demo/demo-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Make Cave product demo videos from a spec: seed a local Cave, record the takes, render a macOS-style screen recording, add music.",
+  "type": "module",
+  "bin": {
+    "demo": "./src/cli.ts"
+  },
+  "scripts": {
+    "demo": "bun src/cli.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "4.1.4",
+    "effect": "4.1.4"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.4",
+    "typescript": "5.9.3"
+  }
+}

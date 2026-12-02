@@ -1,0 +1,330 @@
+{
+  "recordedAt": "2026-12-01T23:01:15.240Z",
+  "spec": "../demo.json",
+  "takes": [
+    {
+      "duration": 18.682,
+      "file": "chat.mp4",
+      "steps": [
+        {
+          "at": 0.027,
+          "end": 2.632,
+          "id": "say-1",
+          "kind": "say",
+          "start": 0.001
+        },
+        {
+          "at": 2.67,
+          "end": 4.672,
+          "id": "say-2",
+          "kind": "say",
+          "start": 2.632
+        },
+        {
+          "at": 4.705,
+          "end": 6.42,
+          "id": "say-3",
+          "kind": "say",
+          "start": 4.672
+        },
+        {
+          "at": 10.024,
+          "end": 11.996,
+          "id": "type-4",
+          "kind": "type",
+          "start": 6.421,
+          "box": {
+            "h": 80,
+            "w": 1070,
+            "x": 345,
+            "y": 731
+          }
+        },
+        {
+          "at": 16.108,
+          "end": 16.817,
+          "id": "click-5",
+          "kind": "click",
+          "start": 12,
+          "box": {
+            "h": 24,
+            "w": 24,
+            "x": 1391,
+            "y": 817
+          }
+        },
+        {
+          "at": 16.817,
+          "end": 18.42,
+          "id": "wait-6",
+          "kind": "wait",
+          "start": 16.817
+        }
+      ],
+      "take": "chat"
+    },
+    {
+      "duration": 24.034,
+      "file": "claude-code.mp4",
+      "steps": [
+        {
+          "at": 4.205,
+          "end": 21.314,
+          "id": "terminal-prompt-1",
+          "kind": "terminal-prompt",
+          "start": 0.001
+        },
+        {
+          "at": 0.003,
+          "end": 15.297,
+          "id": "agent-draft-2",
+          "kind": "agent-draft",
+          "start": 0.003,
+          "background": true
+        },
+        {
+          "at": 0.005,
+          "end": 16.317,
+          "id": "agent-draft-3",
+          "kind": "agent-draft",
+          "start": 0.005,
+          "background": true
+        },
+        {
+          "at": 21.314,
+          "end": 23.816,
+          "id": "wait-4",
+          "kind": "wait",
+          "start": 21.314
+        }
+      ],
+      "take": "claude-code"
+    },
+    {
+      "duration": 63.568,
+      "file": "review.mp4",
+      "steps": [
+        {
+          "at": 0.074,
+          "end": 2.675,
+          "id": "agent-say-1",
+          "kind": "agent-say",
+          "start": 0
+        },
+        {
+          "at": 2.733,
+          "end": 4.778,
+          "id": "agent-say-2",
+          "kind": "agent-say",
+          "start": 2.675
+        },
+        {
+          "at": 9.525,
+          "end": 10.208,
+          "id": "docs",
+          "kind": "click",
+          "start": 4.778,
+          "box": {
+            "h": 36,
+            "w": 36,
+            "x": 5.5,
+            "y": 88
+          },
+          "camera": "wide"
+        },
+        {
+          "at": 10.209,
+          "end": 10.356,
+          "id": "wait-4",
+          "kind": "wait",
+          "start": 10.209,
+          "pace": "fast"
+        },
+        {
+          "at": 13.346,
+          "end": 16.167,
+          "id": "open-claude",
+          "kind": "click",
+          "start": 10.356,
+          "box": {
+            "h": 42,
+            "w": 281,
+            "x": 1135,
+            "y": 503.7890625
+          },
+          "camera": "hold"
+        },
+        {
+          "at": 18.37,
+          "end": 18.866,
+          "id": "apply-claude",
+          "kind": "click",
+          "start": 16.167,
+          "box": {
+            "h": 32,
+            "w": 32,
+            "x": 1339,
+            "y": 374
+          }
+        },
+        {
+          "at": 22.564,
+          "end": 25.679,
+          "id": "open-codex",
+          "kind": "click",
+          "start": 18.866,
+          "box": {
+            "h": 42,
+            "w": 281,
+            "x": 1135,
+            "y": 699.1796875
+          },
+          "pace": "fast"
+        },
+        {
+          "at": 27.8,
+          "end": 28.281,
+          "id": "apply-codex",
+          "kind": "click",
+          "start": 25.679,
+          "box": {
+            "h": 32,
+            "w": 32,
+            "x": 1339,
+            "y": 542
+          },
+          "pace": "fast"
+        },
+        {
+          "at": 29.684,
+          "end": 32.527,
+          "id": "open-gemini",
+          "kind": "click",
+          "start": 28.281,
+          "box": {
+            "h": 42,
+            "w": 281,
+            "x": 1135,
+            "y": 518.984375
+          }
+        },
+        {
+          "at": 34.425,
+          "end": 36.543,
+          "id": "ask",
+          "kind": "type",
+          "start": 32.527,
+          "box": {
+            "h": 32,
+            "w": 245,
+            "x": 1153,
+            "y": 533.984375
+          }
+        },
+        {
+          "at": 40.369,
+          "end": 41.003,
+          "id": "click-11",
+          "kind": "click",
+          "start": 36.544,
+          "box": {
+            "h": 32,
+            "w": 67.2421875,
+            "x": 1339.7578125,
+            "y": 606.984375
+          }
+        },
+        {
+          "at": 42.632,
+          "end": 44.089,
+          "id": "open-in-chat",
+          "kind": "click",
+          "start": 41.003,
+          "box": {
+            "h": 32,
+            "w": 32,
+            "x": 1345,
+            "y": 350.984375
+          }
+        },
+        {
+          "at": 44.089,
+          "end": 45.591,
+          "id": "wait-13",
+          "kind": "wait",
+          "start": 44.089,
+          "camera": "window",
+          "pace": "fast"
+        },
+        {
+          "at": 45.591,
+          "end": 45.663,
+          "id": "agent-draft-14",
+          "kind": "agent-draft",
+          "start": 45.591
+        },
+        {
+          "at": 45.733,
+          "end": 48.344,
+          "id": "agent-say-15",
+          "kind": "agent-say",
+          "start": 45.663,
+          "camera": "hold"
+        },
+        {
+          "at": 48.344,
+          "end": 51.347,
+          "id": "wait-16",
+          "kind": "wait",
+          "start": 48.344,
+          "pace": "slow"
+        },
+        {
+          "at": 54.189,
+          "end": 54.684,
+          "id": "apply-gemini",
+          "kind": "click",
+          "start": 51.347,
+          "box": {
+            "h": 28,
+            "w": 53.921875,
+            "x": 380,
+            "y": 348
+          },
+          "camera": "window",
+          "pace": "slow"
+        },
+        {
+          "at": 54.684,
+          "end": 55.886,
+          "id": "wait-18",
+          "kind": "wait",
+          "start": 54.684
+        },
+        {
+          "at": 60.196,
+          "end": 60.843,
+          "id": "final-doc",
+          "kind": "click",
+          "start": 55.886,
+          "box": {
+            "h": 24,
+            "w": 58.84375,
+            "x": 937.8046875,
+            "y": 72
+          },
+          "camera": "wide"
+        },
+        {
+          "at": 60.843,
+          "end": 63.346,
+          "id": "wait-20",
+          "kind": "wait",
+          "start": 60.843,
+          "camera": "wide"
+        }
+      ],
+      "take": "review"
+    }
+  ]
+}

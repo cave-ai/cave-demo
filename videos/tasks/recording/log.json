@@ -1,0 +1,207 @@
+{
+  "recordedAt": "2026-12-02T12:26:36.251Z",
+  "spec": "../demo.json",
+  "takes": [
+    {
+      "duration": 45.175,
+      "file": "work.mp4",
+      "steps": [
+        {
+          "at": 0.074,
+          "end": 2.604,
+          "id": "say-1",
+          "kind": "say",
+          "start": 0.001,
+          "camera": "window"
+        },
+        {
+          "at": 6.027,
+          "end": 7.532,
+          "id": "ask-codex",
+          "kind": "type",
+          "start": 2.605,
+          "box": {
+            "h": 80,
+            "w": 1070,
+            "x": 345,
+            "y": 731
+          }
+        },
+        {
+          "at": 11.405,
+          "end": 12.137,
+          "id": "click-3",
+          "kind": "click",
+          "start": 7.533,
+          "box": {
+            "h": 24,
+            "w": 24,
+            "x": 1391,
+            "y": 817
+          },
+          "pace": "fast"
+        },
+        {
+          "at": 12.194,
+          "end": 13.697,
+          "id": "create-task",
+          "kind": "agent-call",
+          "start": 12.138,
+          "pace": "fast"
+        },
+        {
+          "at": 13.745,
+          "end": 15.9,
+          "id": "agent-say-5",
+          "kind": "agent-say",
+          "start": 13.698
+        },
+        {
+          "at": 20.351,
+          "end": 21.107,
+          "id": "tasks",
+          "kind": "click",
+          "start": 15.9,
+          "box": {
+            "h": 36,
+            "w": 36,
+            "x": 5.5,
+            "y": 48
+          },
+          "camera": "wide"
+        },
+        {
+          "at": 21.108,
+          "end": 21.719,
+          "id": "wait-7",
+          "kind": "wait",
+          "start": 21.108,
+          "pace": "fast"
+        },
+        {
+          "at": 26.185,
+          "end": 26.881,
+          "id": "open-task",
+          "kind": "click",
+          "start": 21.719,
+          "box": {
+            "h": 20,
+            "w": 792.7109375,
+            "x": 518,
+            "y": 94
+          },
+          "camera": "window"
+        },
+        {
+          "at": 26.882,
+          "end": 27.391,
+          "id": "wait-9",
+          "kind": "wait",
+          "start": 26.882,
+          "pace": "fast"
+        },
+        {
+          "at": 27.48,
+          "end": 28.98,
+          "id": "found-it",
+          "kind": "agent-call",
+          "start": 27.391,
+          "camera": "window"
+        },
+        {
+          "at": 29.042,
+          "end": 30.543,
+          "id": "fixed",
+          "kind": "agent-call",
+          "start": 28.98,
+          "camera": "window"
+        },
+        {
+          "at": 31.946,
+          "end": 33.37,
+          "id": "reply",
+          "kind": "type",
+          "start": 30.544,
+          "box": {
+            "h": 56,
+            "w": 742,
+            "x": 389,
+            "y": 493.5
+          }
+        },
+        {
+          "at": 34.537,
+          "end": 35.056,
+          "id": "click-13",
+          "kind": "click",
+          "start": 33.37,
+          "box": {
+            "h": 24,
+            "w": 24,
+            "x": 1107,
+            "y": 557.5
+          },
+          "pace": "fast"
+        },
+        {
+          "at": 36.663,
+          "end": 37.188,
+          "id": "status",
+          "kind": "click",
+          "start": 35.056,
+          "box": {
+            "h": 24,
+            "w": 118.1875,
+            "x": 1204,
+            "y": 112
+          },
+          "camera": "follow"
+        },
+        {
+          "at": 38.229,
+          "end": 38.761,
+          "id": "done",
+          "kind": "click",
+          "start": 37.188,
+          "box": {
+            "h": 32,
+            "w": 135.953125,
+            "x": 1195,
+            "y": 241
+          },
+          "pace": "slow"
+        },
+        {
+          "at": 38.761,
+          "end": 39.662,
+          "id": "wait-16",
+          "kind": "wait",
+          "start": 38.761
+        },
+        {
+          "at": 40.982,
+          "end": 41.919,
+          "id": "open-chat",
+          "kind": "click",
+          "start": 39.662,
+          "box": {
+            "h": 16,
+            "w": 151.3203125,
+            "x": 992.6796875,
+            "y": 278
+          },
+          "camera": "window"
+        },
+        {
+          "at": 41.919,
+          "end": 44.924,
+          "id": "wait-18",
+          "kind": "wait",
+          "start": 41.919,
+          "camera": "window"
+        }
+      ],
+      "take": "work"
+    }
+  ]
+}
